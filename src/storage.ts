@@ -7,7 +7,7 @@ import { cleanAttachments } from "./attachments";
 import { DEFAULT_SETTINGS, MAX_SAVED_CHAT, MODEL_FAMILIES, PREVIOUS_DEFAULT_PROMPTS, SHIP_COMPUTER_PROMPT, STORAGE_KEY } from "./config";
 import { MAX_INPUT_HISTORY, addToHistory } from "./inputHistory";
 import { isFamilyKey } from "./models";
-import type { AppState, ChatEntry, CodeEdits, Settings } from "./types";
+import type { AppState, ChatEntry, CodeEdits, EditRuns, Settings } from "./types";
 
 /** Default settings, no notes, no chat. */
 export function freshState(): AppState
@@ -65,6 +65,18 @@ function cleanCodeEdits(value: unknown): CodeEdits | undefined
   return entries.length ? Object.fromEntries(entries) : undefined;
 }
 
+/** Saved runs of edited blocks that are well-formed and belong to a block that is still edited. */
+function cleanEditRuns(value: unknown, edits: CodeEdits): EditRuns | undefined
+{
+  if (!value || typeof value !== "object" || Array.isArray(value)) return undefined;
+
+  const statuses = new Set(["ok", "error", "timeout", "skipped", "unsupported"]);
+  const entries = Object.entries(value).filter(([key, run]) =>
+    key in edits && run && typeof run === "object" && statuses.has(run.status) && typeof run.output === "string" && run.block === Number(key));
+
+  return entries.length ? Object.fromEntries(entries) : undefined;
+}
+
 /** v0.4 stored message styling as `cls`; now `tone` (replies) and `danger` (notes). */
 function migrateChatEntry(entry: ChatEntry): ChatEntry
 {
@@ -86,12 +98,13 @@ function migrateChatEntry(entry: ChatEntry): ChatEntry
     let reply: ChatEntry & { meta?: { cls?: string } } = legacy;
 
     // Code edits: keep only text edits keyed by block number; drop the field when there are none.
-    if ("codeEdits" in reply)
+    if ("codeEdits" in reply || "editRuns" in reply)
     {
-      const { codeEdits, ...rest } = reply;
-      const cleaned = cleanCodeEdits(codeEdits);
+      const { codeEdits, editRuns, ...rest } = reply as typeof reply & { codeEdits?: unknown; editRuns?: unknown };
+      const edits = cleanCodeEdits(codeEdits);
+      const runs = edits ? cleanEditRuns(editRuns, edits) : undefined;
 
-      reply = cleaned ? { ...rest, codeEdits: cleaned } : rest;
+      reply = { ...rest, ...(edits ? { codeEdits: edits } : {}), ...(runs ? { editRuns: runs } : {}) };
     }
 
     if (reply.meta?.cls)

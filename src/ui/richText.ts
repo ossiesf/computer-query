@@ -6,7 +6,7 @@
  * @module
  */
 import { notRunReason, PYTHON_LANGS, type CodeRun } from "../checks";
-import type { CodeEdits } from "../types";
+import type { CodeEdits, EditRuns } from "../types";
 import { parseMarkdown, type Block, type Inline } from "../markdown";
 import type { CodeEditor } from "./codeEditor";
 import { copyButton, el } from "./widgets";
@@ -20,6 +20,8 @@ export interface RichTextOptions
   onRun?: (block: number) => Promise<CodeRun | undefined>;
   /** Your edited code, by block number (see `CodeEdits`). */
   edits?: CodeEdits;
+  /** The last run of each edited block, shown under it (see `EditRuns`). */
+  editRuns?: EditRuns;
   /** Saves an edit (`code`) or removes it (`null`, back to the model's code); adds Edit buttons when given. */
   onEdit?: (block: number, code: string | null) => void;
 }
@@ -129,8 +131,8 @@ function renderCode(block: Extract<Block, { kind: "code" }>, index: number, opti
 
   showCode();
 
-  // Output of running it, under the code. Saved runs belong to the model's code, so an edited block starts without one.
-  const run = current === block.code ? options.codeRuns?.find((r) => r.block === index) : undefined;
+  // Output of running it, under the code: the model's code's run, or your edit's last run.
+  const run = current === block.code ? options.codeRuns?.find((r) => r.block === index) : options.editRuns?.[index];
 
   panel = run ? outputPanel(run) : null;
 

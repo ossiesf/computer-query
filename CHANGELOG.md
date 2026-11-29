@@ -9,7 +9,7 @@ What changed, newest first. Dates are when the work was done.
 ## 2026-11-29
 
 ### Added
-- **Editable code.** Every code block in an answer has **Edit**: it opens a code editor (CodeMirror, with Python highlighting, line numbers, undo, auto-indent and bracket matching), loaded the first time you use it. **▶ Run** (or Ctrl/Cmd+Enter) runs your version; **Done** or Escape keeps it; **Reset** brings back the model's code. Edited blocks are marked "edited" and saved with the chat. The model doesn't see your edits.
+- **Editable code.** Every code block in an answer has **Edit**: it opens a code editor (CodeMirror, with Python highlighting, line numbers, undo, auto-indent and bracket matching), loaded the first time you use it. **▶ Run** (or Ctrl/Cmd+Enter) runs your version; **Done** or Escape keeps it; **Reset** brings back the model's code. Edited blocks are marked "edited"; your edits and their latest output are saved with the chat. The model doesn't see your edits.
 
 ### Fixed
 - When Python can't load (for example, `npm install` not run in a dev copy), code shows "Not run: Python didn't load" instead of "✗ Crashed", and the model isn't asked to fix code that never ran. The dev server warns at startup when Pyodide isn't installed.

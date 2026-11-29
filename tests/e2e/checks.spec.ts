@@ -118,7 +118,7 @@ test("correct arithmetic gets a quiet check mark; both checks can be turned off"
   await expect(lastMessage(page).locator(".check-line")).toHaveText("✓ Math checked: 1 calculation matches a calculator.");
 });
 
-test("code can be edited in an editor and run as edited; the edit survives a reload and Reset brings back the original", async ({ page }) =>
+test("code can be edited and run as edited; the edit and its output survive a reload, and Reset brings back the original", async ({ page }) =>
 {
   await setup(page, { settings: {}, replies: ["A loop:\n```python\nfor i in range(3):\n    print(i)\n```"] });
   await page.goto("/");
@@ -145,21 +145,34 @@ test("code can be edited in an editor and run as edited; the edit survives a rel
   await expect(code.locator(".code-edited")).toBeVisible();
   await expect(code.locator("pre code")).toHaveText("print('edited')");
 
-  // Saved with the chat: still edited after a reload, and runs as edited.
+  // Saved with the chat: still edited after a reload, with its output, and runs as edited.
   await page.reload();
   await modelReady(page);
 
   const reloaded = lastMessage(page).locator(".code-block");
 
   await expect(reloaded.locator("pre code")).toHaveText("print('edited')");
-  await reloaded.getByRole("button", { name: "▶ Run" }).click();
   await expect(reloaded.locator(".code-output pre")).toHaveText("edited");
 
+  // Changing the code again drops the old output until it's run.
+  await reloaded.getByRole("button", { name: "Edit" }).click();
+  await reloaded.getByRole("textbox", { name: "Code editor" }).press("ControlOrMeta+End");
+  await reloaded.getByRole("textbox", { name: "Code editor" }).pressSequentially("\nprint('again')");
+  await reloaded.getByRole("button", { name: "Done" }).click();
+  await page.reload();
+  await modelReady(page);
+
+  const changed = lastMessage(page).locator(".code-block");
+
+  await expect(changed.locator(".code-output")).toHaveCount(0);
+  await changed.getByRole("button", { name: "▶ Run" }).click();
+  await expect(changed.locator(".code-output pre")).toHaveText("edited\nagain");
+
   // Reset: back to the model's code, no "edited" label.
-  await reloaded.getByRole("button", { name: "Reset" }).click();
-  await expect(reloaded.locator("pre code")).toHaveText("for i in range(3):\n    print(i)");
-  await expect(reloaded.locator(".code-edited")).toBeHidden();
-  await expect(reloaded.getByRole("button", { name: "Reset" })).toBeHidden();
+  await changed.getByRole("button", { name: "Reset" }).click();
+  await expect(changed.locator("pre code")).toHaveText("for i in range(3):\n    print(i)");
+  await expect(changed.locator(".code-edited")).toBeHidden();
+  await expect(changed.getByRole("button", { name: "Reset" })).toBeHidden();
 });
 
 test("Escape or Done keeps the edit; an unchanged edit isn't marked as edited", async ({ page }) =>

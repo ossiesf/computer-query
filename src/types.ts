@@ -128,7 +128,7 @@ export type ChatEntry =
   /** `unanswered`: the model couldn't reply (none loaded, or an error); the UI offers "Ask again". */
   /** `content` is what was typed; `attachments` are large pastes sent after it (see attachments.ts). */
   | { role: "user"; content: string; unanswered?: boolean; attachments?: Attachment[]; summarized?: boolean }
-  | { role: "assistant"; content: string; meta?: ReplyMeta; codeEdits?: CodeEdits }
+  | { role: "assistant"; content: string; meta?: ReplyMeta; codeEdits?: CodeEdits; editRuns?: EditRuns }
   | { role: "note"; content: string; danger?: boolean };
 
 /**
@@ -136,6 +136,9 @@ export type ChatEntry =
  * The answer's text stays as the model wrote it; the model doesn't see these edits.
  */
 export type CodeEdits = Record<string, string>;
+
+/** The last run of each edited block, by block number, so its output is still there after a reload. */
+export type EditRuns = Record<string, CodeRun>;
 
 /** Everything saved in the browser: settings, notes, chat, ↑ history, and the long-chat summary. */
 export interface AppState

@@ -119,8 +119,9 @@ export class ChatView
 
       renderRichText(body, entry.content, {
         codeRuns: entry.meta?.codeRuns,
-        onRun: canRun ? (block) => this.code!.run(entry.content, block, entry.codeEdits) : undefined,
+        onRun: canRun ? (block) => this.runBlock(entry, block) : undefined,
         edits: entry.codeEdits,
+        editRuns: entry.editRuns,
         onEdit: this.code ? (block, code) => this.saveEdit(entry, block, code) : undefined,
       });
     }
@@ -343,10 +344,12 @@ export class ChatView
     }
   }
 
-  /** Saves (or, with `null`, removes) your edit of one code block, then saves the chat. */
+  /** Saves (or, with `null`, removes) your edit of one code block, then saves the chat. A changed edit drops its old output. */
   private saveEdit(entry: AssistantEntry, block: number, code: string | null): void
   {
     const edits = { ...entry.codeEdits };
+
+    if (edits[block] !== (code ?? undefined)) this.setEditRun(entry, block, null);
 
     if (code === null) delete edits[block];
     else edits[block] = code;
@@ -355,6 +358,32 @@ export class ChatView
     else delete entry.codeEdits;
 
     this.code?.edited();
+  }
+
+  /** Runs a block (as edited); an edited block's output is saved with the chat. */
+  private async runBlock(entry: AssistantEntry, block: number): Promise<CodeRun | undefined>
+  {
+    const run = await this.code!.run(entry.content, block, entry.codeEdits);
+
+    if (run && entry.codeEdits?.[block] !== undefined)
+    {
+      this.setEditRun(entry, block, run);
+      this.code!.edited();
+    }
+
+    return run;
+  }
+
+  /** Sets (or, with `null`, clears) the saved output of an edited block. */
+  private setEditRun(entry: AssistantEntry, block: number, run: CodeRun | null): void
+  {
+    const runs = { ...entry.editRuns };
+
+    if (run) runs[block] = run;
+    else delete runs[block];
+
+    if (Object.keys(runs).length) entry.editRuns = runs;
+    else delete entry.editRuns;
   }
 
   /** "In style? ✓ ✗" — clicking the selected one again clears the label. */

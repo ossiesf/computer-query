@@ -297,6 +297,11 @@ describe("withEdits", () =>
         { role: "assistant", content: "a", codeEdits: { 0: "print(2)", x: "bad", 1: 7 } },
         { role: "assistant", content: "b", codeEdits: ["nonsense"] },
         { role: "assistant", content: "c", codeEdits: { 0: "y" }, meta: { cls: "warn" } },
+        {
+          role: "assistant", content: "d", codeEdits: { 0: "print(2)" },
+          editRuns: { 0: { block: 0, status: "ok", output: "2\n" }, 1: { block: 1, status: "ok", output: "x" }, 2: "bad" },
+        },
+        { role: "assistant", content: "e", editRuns: { 0: { block: 0, status: "ok", output: "orphan" } } },
       ],
     };
     const chat = parseState(saved).chat;
@@ -304,6 +309,9 @@ describe("withEdits", () =>
     expect(chat[0]).toEqual({ role: "assistant", content: "a", codeEdits: { 0: "print(2)" } });
     expect(chat[1]).toEqual({ role: "assistant", content: "b" });
     expect(chat[2]).toEqual({ role: "assistant", content: "c", codeEdits: { 0: "y" }, meta: { tone: "warn" } });
+    // An edit's saved output is kept; outputs of blocks that aren't edited (or malformed ones) are dropped.
+    expect(chat[3]).toEqual({ role: "assistant", content: "d", codeEdits: { 0: "print(2)" }, editRuns: { 0: { block: 0, status: "ok", output: "2\n" } } });
+    expect(chat[4]).toEqual({ role: "assistant", content: "e" });
   });
 
   it("changes nothing without edits", () =>
