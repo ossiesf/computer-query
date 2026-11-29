@@ -200,7 +200,7 @@ button.confirming { border-color: #c96a4a; color: #f0a58b; }
 .code-editor .cm-scroller { overflow: auto; }
 .run-btn { font-size: 11px; padding: 1px 8px; }
 .code-output { border-top: 1px solid var(--line); background: var(--code-head); }
-.code-output-head { padding: 3px 10px; font-size: 11px; color: var(--muted); }
+.code-output-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 3px 6px 3px 10px; font-size: 11px; color: var(--muted); min-height: 26px; }
 .code-output.ok .code-output-head { color: #7fd1a8; }
 .code-output.error .code-output-head, .code-output.timeout .code-output-head { color: #f0a58b; }
 .code-output pre { margin: 0; padding: 4px 10px 8px; font-size: 12px; white-space: pre-wrap; max-height: 220px; overflow: auto; }

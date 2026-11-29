@@ -106,6 +106,12 @@ export class App
           return runs.find((r) => r.block === block);
         },
         edited: () => this.save(),
+        ask: (report) =>
+        {
+          if (this.busy) return this.setStatus("Wait for the reply to finish, or stop it, before asking about the error.");
+
+          void this.ask(report.question, [report.attachment]);
+        },
       },
     );
     this.settingsDialog = new SettingsDialog(() => this.settings, () => this.state.notes, {

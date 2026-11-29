@@ -10,6 +10,7 @@
  * @module
  */
 import { parseMarkdown, type Block } from "./markdown";
+import type { Attachment } from "./attachments";
 import type { CodeEdits, MathCheck } from "./types";
 
 // ---------- Python ----------
@@ -45,6 +46,32 @@ export interface CodeBlockRef
   block: number;
   lang: string;
   code: string;
+}
+
+/** A question about code that failed, ready for the input box: what to ask, and the code and error as an attachment. */
+export interface ErrorReport
+{
+  question: string;
+  attachment: Attachment;
+}
+
+/**
+ * Builds "Ask about this error": the question and an attachment with the code as it was run
+ * (your edits included) and what went wrong. Only for crashes and timeouts.
+ */
+export function errorReport(code: string, lang: string, run: CodeRun): ErrorReport
+{
+  const timedOut = run.status === "timeout";
+  const question = timedOut
+    ? "My code ran for more than 5 seconds and was stopped. Why, and how do I fix it?"
+    : "My code crashed. What's wrong, and how do I fix it?";
+  const parts = ["```" + (lang || "python"), code.replace(/\n+$/, ""), "```"];
+
+  if (run.output.trim()) parts.push("", "It printed:", run.output.replace(/\n+$/, ""));
+
+  parts.push("", timedOut ? "It was stopped after 5 seconds." : `Error:\n${run.error ?? "(no message)"}`);
+
+  return { question, attachment: { name: timedOut ? "My code (timed out)" : "My code and error", text: parts.join("\n") } };
 }
 
 /** The blocks with your edits in place of the model's code (see `CodeEdits`). */

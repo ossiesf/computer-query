@@ -195,3 +195,36 @@ test("Escape or Done keeps the edit; an unchanged edit isn't marked as edited", 
   await expect(code.locator("pre code")).toHaveText("print(1) # two");
   await expect(code.locator(".code-edited")).toBeVisible();
 });
+
+test("a crash offers \"Ask about this error\", which sends the code as edited and the error to the model in one click", async ({ page }) =>
+{
+  await setup(page, { settings: {}, replies: ["```python\nprint(1)\n```", "You misspelled total."] });
+  await page.goto("/");
+  await modelReady(page);
+  await send(page, "Print one");
+
+  const code = lastMessage(page).locator(".code-block");
+
+  await expect(code.locator(".code-output pre")).toHaveText("1", { timeout: 60_000 });
+  await expect(code.getByRole("button", { name: "Ask about this error" })).toHaveCount(0);
+
+  // Break it, run it: the crash offers the button.
+  await code.getByRole("button", { name: "Edit" }).click();
+  await code.getByRole("textbox", { name: "Code editor" }).press("ControlOrMeta+a");
+  await code.getByRole("textbox", { name: "Code editor" }).pressSequentially("print(totl");
+  await code.getByRole("textbox", { name: "Code editor" }).press("ControlOrMeta+Enter");
+  await expect(code.locator(".code-output-head")).toContainText("✗ Crashed");
+  await code.getByRole("button", { name: "Ask about this error" }).click();
+
+  // Sent right away: the question, with the edited code and the error attached.
+  const question = page.locator(".msg.user").last();
+
+  await expect(question).toContainText("My code crashed. What's wrong, and how do I fix it?");
+  await expect(question.locator(".att-chip")).toContainText("My code and error");
+  await expect(lastMessage(page)).toContainText("You misspelled total.");
+
+  const sent = (await lastStreamedRequest(page)).at(-1)!.content;
+
+  expect(sent).toContain("print(totl)");
+  expect(sent).toContain("NameError: name 'totl' is not defined");
+});

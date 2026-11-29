@@ -5,7 +5,7 @@
  *
  * @module
  */
-import { notRunReason, PYTHON_LANGS, type CodeRun } from "../checks";
+import { errorReport, notRunReason, PYTHON_LANGS, type CodeRun, type ErrorReport } from "../checks";
 import type { CodeEdits, EditRuns } from "../types";
 import { parseMarkdown, type Block, type Inline } from "../markdown";
 import type { CodeEditor } from "./codeEditor";
@@ -24,6 +24,8 @@ export interface RichTextOptions
   editRuns?: EditRuns;
   /** Saves an edit (`code`) or removes it (`null`, back to the model's code); adds Edit buttons when given. */
   onEdit?: (block: number, code: string | null) => void;
+  /** "Ask about this error": sends the model a question with the code and error; adds the button to crashes and timeouts. */
+  onAsk?: (report: ErrorReport) => void;
 }
 
 /** Code blocks are numbered in reading order while rendering, to match checks.codeBlocks. */
@@ -131,10 +133,14 @@ function renderCode(block: Extract<Block, { kind: "code" }>, index: number, opti
 
   showCode();
 
+  // "Ask about this error" sends the code as it was run (your edit included).
+  const askFor = (r: CodeRun): (() => void) | undefined =>
+    options.onAsk ? () => options.onAsk!(errorReport(current, block.lang, r)) : undefined;
+
   // Output of running it, under the code: the model's code's run, or your edit's last run.
   const run = current === block.code ? options.codeRuns?.find((r) => r.block === index) : options.editRuns?.[index];
 
-  panel = run ? outputPanel(run) : null;
+  panel = run ? outputPanel(run, askFor(run)) : null;
 
   if (panel) wrapper.append(panel);
 
@@ -213,7 +219,7 @@ function renderCode(block: Extract<Block, { kind: "code" }>, index: number, opti
       const result = await options.onRun!(index).catch((e: unknown): CodeRun => ({
         block: index, status: "skipped", output: "", note: notRunReason(e),
       }));
-      const next = result ? outputPanel(result) : null;
+      const next = result ? outputPanel(result, askFor(result)) : null;
 
       if (panel) panel.remove();
       if (next) wrapper.append(next);
@@ -229,8 +235,8 @@ function renderCode(block: Extract<Block, { kind: "code" }>, index: number, opti
   return wrapper;
 }
 
-/** "Output ✓ ran in 0.1 s" with what it printed, or the error, or why it wasn't run. */
-function outputPanel(run: CodeRun): HTMLElement
+/** "Output ✓ ran in 0.1 s" with what it printed, or the error, or why it wasn't run; crashes and timeouts can offer `ask`. */
+function outputPanel(run: CodeRun, ask?: () => void): HTMLElement
 {
   const panel = el("div", { className: `code-output ${run.status}` });
   const seconds = run.ms === undefined ? "" : run.ms < 10 ? " in under 0.01 s" : ` in ${(run.ms / 1000).toFixed(run.ms < 100 ? 2 : 1)} s`;
@@ -242,7 +248,21 @@ function outputPanel(run: CodeRun): HTMLElement
     unsupported: `Not run: ${run.note ?? ""}`,
   };
 
-  panel.append(el("div", { className: "code-output-head", text: heading[run.status] }));
+  const head = el("div", { className: "code-output-head" });
+
+  head.append(el("span", { text: heading[run.status] }));
+
+  if (ask && (run.status === "error" || run.status === "timeout"))
+  {
+    const button = el("button", { className: "small ask-error-btn", text: "Ask about this error" });
+
+    button.type = "button";
+    button.title = "Send this code and the error to the model and ask what's wrong";
+    button.addEventListener("click", ask);
+    head.append(button);
+  }
+
+  panel.append(head);
 
   const text = [run.output.trimEnd(), run.error ?? ""].filter(Boolean).join("\n");
 

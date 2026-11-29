@@ -3,7 +3,7 @@
  *
  * @module
  */
-import { formatNumber, type CodeRun } from "../checks";
+import { formatNumber, type CodeRun, type ErrorReport } from "../checks";
 import { wordCount } from "../markdown";
 import { replyFacts, type Fact } from "../replyFacts";
 import { attachmentChip, copyButton, el } from "./widgets";
@@ -51,6 +51,8 @@ export interface CodeRunOptions
   run: (answer: string, block: number, edits: CodeEdits | undefined) => Promise<CodeRun | undefined>;
   /** Called after an edit is saved or reset, to save the chat. */
   edited: () => void;
+  /** "Ask about this error": sends the question, with the code and error attached. */
+  ask: (report: ErrorReport) => void;
 }
 
 /** How unanswered questions offer to be asked again. */
@@ -123,6 +125,7 @@ export class ChatView
         edits: entry.codeEdits,
         editRuns: entry.editRuns,
         onEdit: this.code ? (block, code) => this.saveEdit(entry, block, code) : undefined,
+        onAsk: this.code ? (report) => this.code!.ask(report) : undefined,
       });
     }
 

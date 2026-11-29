@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   capOutput, checkAnswer, codeBlocks, codeFixPrompt, describeRuns, errorTail, evaluate, findCalculations, formatNumber,
-  mathFixPrompt, missingModule, needsFix, pythonBlocks, skipReason, withEdits, type CheckTools, type CodeRun,
+  errorReport, mathFixPrompt, missingModule, needsFix, pythonBlocks, skipReason, withEdits, type CheckTools, type CodeRun,
 } from "../../src/checks";
 import { parseState } from "../../src/storage";
 
@@ -317,5 +317,32 @@ describe("withEdits", () =>
   it("changes nothing without edits", () =>
   {
     expect(withEdits(pythonBlocks(answer), undefined)).toEqual(pythonBlocks(answer));
+  });
+});
+
+// ---------- Ask about this error ----------
+
+describe("errorReport", () =>
+{
+  it("asks what's wrong, with the code as run, what it printed, and the error", () =>
+  {
+    const report = errorReport("print('start')\nprint(totl)\n", "python", {
+      block: 0, status: "error", output: "start\n", error: "NameError: name 'totl' is not defined",
+    });
+
+    expect(report.question).toBe("My code crashed. What's wrong, and how do I fix it?");
+    expect(report.attachment).toEqual({
+      name: "My code and error",
+      text: "```python\nprint('start')\nprint(totl)\n```\n\nIt printed:\nstart\n\nError:\nNameError: name 'totl' is not defined",
+    });
+  });
+
+  it("explains a timeout instead of an error", () =>
+  {
+    const report = errorReport("while True:\n    pass", "py", { block: 0, status: "timeout", output: "", note: "stopped after 5 seconds" });
+
+    expect(report.question).toContain("ran for more than 5 seconds");
+    expect(report.attachment.name).toBe("My code (timed out)");
+    expect(report.attachment.text).toBe("```py\nwhile True:\n    pass\n```\n\nIt was stopped after 5 seconds.");
   });
 });

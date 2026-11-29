@@ -11,6 +11,8 @@ What changed, newest first. Dates are when the work was done.
 ### Added
 - **Editable code.** Every code block in an answer has **Edit**: it opens a code editor (CodeMirror, with Python highlighting, line numbers, undo, auto-indent and bracket matching), loaded the first time you use it. **▶ Run** (or Ctrl/Cmd+Enter) runs your version; **Done** or Escape keeps it; **Reset** brings back the model's code. Edited blocks are marked "edited"; your edits and their latest output are saved with the chat. The model doesn't see your edits.
 
+- **Ask about this error.** A crash or timeout offers a button that sends the model a question with the code as it ran (edits included), its output and the error, in one click.
+
 ### Fixed
 - When Python can't load (for example, `npm install` not run in a dev copy), code shows "Not run: Python didn't load" instead of "✗ Crashed", and the model isn't asked to fix code that never ran. The dev server warns at startup when Pyodide isn't installed.
 
