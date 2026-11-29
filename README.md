@@ -79,6 +79,7 @@ src/
   ui/                  The screen
     chatView.ts        Chat log: replies, live reasoning, facts table, token-probability view
     richText.ts        Renders parsed markdown as DOM nodes (text only via textContent)
+    codeEditor.ts      The code editor behind Edit (CodeMirror), loaded on first use
     composer.ts        Input box: Enter to send, ↑/↓ history, slash-command menu, pasted-text chips
     settingsDialog.ts  Settings modal
     widgets.ts         Small parts: DOM helpers, copy buttons, confirm button, Think button, model menu, chips

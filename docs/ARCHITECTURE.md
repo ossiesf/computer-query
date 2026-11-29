@@ -12,7 +12,7 @@ How Computer Query is put together, and what happens when you ask a question. Th
 |---|---|---|
 | **Pure logic** | `respond`, `checks`, `context`, `conversation`, `markdown`, `attachments`, `replyFacts`, `commands`, `models`, `inputHistory`, `dev/loads` (timer), `dev/styleLog` (summaries) | No DOM, no browser APIs. All decisions live here, and all of it is unit-tested |
 | **Wrappers** | `engine` (WebLLM), `device`, `storage`, `dev/devDb`, `python/pythonRunner`, `python/pythonWorker` | Thin; side effects only |
-| **UI** | `ui/*`: `chatView`, `richText`, `composer`, `settingsDialog`, and `widgets` for the small parts | One class per large part of the screen. Model output is only ever set as text, never HTML |
+| **UI** | `ui/*`: `chatView`, `richText`, `composer`, `settingsDialog`, `codeEditor` (CodeMirror, loaded on first Edit), and `widgets` for the small parts | One class per large part of the screen. Model output is only ever set as text, never HTML |
 | **Wiring** | `app` | Calls the pure modules in order and connects the UI; makes no decisions of its own |
 | **Dev only** | `dev/devView`, `dev/loads`, `dev/styleLog` | Constructed only with `?dev=1` |
 
@@ -44,7 +44,7 @@ Each step is decided by the app's code, not by the model: small models are unrel
 
 | What | Where | Module |
 |---|---|---|
-| Settings, notes, chat, ↑ history, long-chat summary | `localStorage` (`computer-query.v1`) | `storage` (with versioned migrations) |
+| Settings, notes, chat (including your code edits), ↑ history, long-chat summary | `localStorage` (`computer-query.v1`) | `storage` (with versioned migrations) |
 | Model weights | Cache Storage (managed by WebLLM) | `engine` |
 | Python (Pyodide) | Served with the app (`dist/pyodide/`), cached by the browser | `python/*` |
 | Dev-mode load timings and style-check runs | IndexedDB (`computer-query-dev`) | `dev/devDb` |

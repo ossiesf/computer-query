@@ -117,3 +117,68 @@ test("correct arithmetic gets a quiet check mark; both checks can be turned off"
   await send(page, "Multiply");
   await expect(lastMessage(page).locator(".check-line")).toHaveText("✓ Math checked: 1 calculation matches a calculator.");
 });
+
+test("code can be edited in an editor and run as edited; the edit survives a reload and Reset brings back the original", async ({ page }) =>
+{
+  await setup(page, { settings: {}, replies: ["A loop:\n```python\nfor i in range(3):\n    print(i)\n```"] });
+  await page.goto("/");
+  await modelReady(page);
+  await send(page, "Show a loop");
+
+  const reply = lastMessage(page);
+  const code = reply.locator(".code-block");
+
+  await expect(code.locator(".code-output pre")).toHaveText("0\n1\n2", { timeout: 60_000 });
+
+  // Edit: the code becomes an editor with line numbers; replace it and run with Ctrl/Cmd+Enter.
+  await code.getByRole("button", { name: "Edit" }).click();
+
+  const editor = code.getByRole("textbox", { name: "Code editor" });
+
+  await expect(code.locator(".cm-lineNumbers")).toBeVisible();
+  await editor.press("ControlOrMeta+a");
+  await editor.press("Delete");
+  await editor.pressSequentially("print('edited')");
+  await editor.press("ControlOrMeta+Enter");
+
+  await expect(code.locator(".code-output pre")).toHaveText("edited");
+  await expect(code.locator(".code-edited")).toBeVisible();
+  await expect(code.locator("pre code")).toHaveText("print('edited')");
+
+  // Saved with the chat: still edited after a reload, and runs as edited.
+  await page.reload();
+  await modelReady(page);
+
+  const reloaded = lastMessage(page).locator(".code-block");
+
+  await expect(reloaded.locator("pre code")).toHaveText("print('edited')");
+  await reloaded.getByRole("button", { name: "▶ Run" }).click();
+  await expect(reloaded.locator(".code-output pre")).toHaveText("edited");
+
+  // Reset: back to the model's code, no "edited" label.
+  await reloaded.getByRole("button", { name: "Reset" }).click();
+  await expect(reloaded.locator("pre code")).toHaveText("for i in range(3):\n    print(i)");
+  await expect(reloaded.locator(".code-edited")).toBeHidden();
+  await expect(reloaded.getByRole("button", { name: "Reset" })).toBeHidden();
+});
+
+test("Escape or Done keeps the edit; an unchanged edit isn't marked as edited", async ({ page }) =>
+{
+  await setup(page, { settings: {}, replies: ["```python\nprint(1)\n```"] });
+  await page.goto("/");
+  await modelReady(page);
+  await send(page, "Print one");
+
+  const code = lastMessage(page).locator(".code-block");
+
+  await code.getByRole("button", { name: "Edit" }).click();
+  await code.getByRole("button", { name: "Done" }).click();
+  await expect(code.locator(".code-edited")).toBeHidden();
+
+  await code.getByRole("button", { name: "Edit" }).click();
+  await code.getByRole("textbox", { name: "Code editor" }).press("End");
+  await code.getByRole("textbox", { name: "Code editor" }).pressSequentially(" # two");
+  await code.getByRole("textbox", { name: "Code editor" }).press("Escape");
+  await expect(code.locator("pre code")).toHaveText("print(1) # two");
+  await expect(code.locator(".code-edited")).toBeVisible();
+});

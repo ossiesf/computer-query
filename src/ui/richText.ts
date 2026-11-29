@@ -6,16 +6,22 @@
  * @module
  */
 import { notRunReason, PYTHON_LANGS, type CodeRun } from "../checks";
+import type { CodeEdits } from "../types";
 import { parseMarkdown, type Block, type Inline } from "../markdown";
+import type { CodeEditor } from "./codeEditor";
 import { copyButton, el } from "./widgets";
 
-/** Extras for rendering an answer: code-run results and the ▶ Run handler. */
+/** Extras for rendering an answer: code-run results, the ▶ Run handler, and your edits. */
 export interface RichTextOptions
 {
   /** Results of running the answer's Python, shown under each code block (by block number). */
   codeRuns?: readonly CodeRun[];
-  /** Runs Python block `block` again (with the blocks before it); adds a ▶ Run button when given. */
+  /** Runs Python block `block` again (with the blocks before it, and your edits); adds a ▶ Run button when given. */
   onRun?: (block: number) => Promise<CodeRun | undefined>;
+  /** Your edited code, by block number (see `CodeEdits`). */
+  edits?: CodeEdits;
+  /** Saves an edit (`code`) or removes it (`null`, back to the model's code); adds Edit buttons when given. */
+  onEdit?: (block: number, code: string | null) => void;
 }
 
 /** Code blocks are numbered in reading order while rendering, to match checks.codeBlocks. */
@@ -85,40 +91,119 @@ function renderBlock(block: Block, context: RenderContext): HTMLElement
   }
 }
 
+/**
+ * A code block: header (language, "edited", Edit/Reset, ▶ Run, copy), the code, and its output.
+ * Edit swaps the code for an editor (loaded on first use); Done or Escape saves it.
+ */
 function renderCode(block: Extract<Block, { kind: "code" }>, index: number, options: RichTextOptions): HTMLElement
 {
-  // Header: the language, a ▶ Run button for Python, and a copy button once the block has finished streaming in.
   const head = el("div", { className: "code-head" });
+  const label = el("span", { className: "code-lang", text: block.lang || "code" });
+  const edited = el("span", { className: "code-edited", text: "edited" });
   const tools = el("span", { className: "code-tools" });
   const isPython = PYTHON_LANGS.has(block.lang.toLowerCase());
-
-  head.append(el("span", { text: block.lang || "code" }), tools);
-
-  // The code itself.
-  const code = el("code", { text: block.code });
-
-  if (block.lang) code.dataset.lang = block.lang;
-
-  const pre = el("pre");
   const wrapper = el("div", { className: "code-block" });
+  const body = el("div", { className: "code-body" });
+  let current = options.edits?.[index] ?? block.code;
+  let editor: CodeEditor | null = null;
+  let panel: HTMLElement | null = null;
+  let runButton: HTMLButtonElement | null = null;
 
-  pre.append(code);
-  wrapper.append(head, pre);
+  head.append(el("span", { className: "code-label" }), tools);
+  head.firstElementChild!.append(label, edited);
+  wrapper.append(head, body);
 
-  // Output of running it, under the code.
-  const run = options.codeRuns?.find((r) => r.block === index);
-  let panel = run ? outputPanel(run) : null;
+  // The code itself, as plain text (or the editor while editing).
+  const showCode = (): void =>
+  {
+    const code = el("code", { text: current });
+    const pre = el("pre");
+
+    if (block.lang) code.dataset.lang = block.lang;
+
+    pre.append(code);
+    body.replaceChildren(pre);
+    edited.hidden = current === block.code;
+    wrapper.classList.toggle("edited", current !== block.code);
+  };
+
+  showCode();
+
+  // Output of running it, under the code. Saved runs belong to the model's code, so an edited block starts without one.
+  const run = current === block.code ? options.codeRuns?.find((r) => r.block === index) : undefined;
+
+  panel = run ? outputPanel(run) : null;
 
   if (panel) wrapper.append(panel);
 
-  if (block.complete && isPython && options.onRun)
+  if (!block.complete) return wrapper;
+
+  // Edit / Done and Reset.
+  const editButton = el("button", { className: "small edit-btn", text: "Edit" });
+  const resetButton = el("button", { className: "small reset-btn", text: "Reset" });
+
+  editButton.type = "button";
+  resetButton.type = "button";
+  resetButton.title = "Go back to the model's code";
+
+  // Saves what's in the editor and shows it as code again.
+  const finishEditing = (): void =>
+  {
+    if (!editor) return;
+
+    current = editor.text();
+    editor.destroy();
+    editor = null;
+    options.onEdit?.(index, current === block.code ? null : current);
+    showCode();
+    editButton.textContent = "Edit";
+    resetButton.hidden = current === block.code;
+  };
+
+  const startEditing = async (): Promise<void> =>
+  {
+    editButton.disabled = true;
+
+    const { createCodeEditor } = await import("./codeEditor");
+    const host = el("div", { className: "code-editor" });
+
+    body.replaceChildren(host);
+    editor = createCodeEditor(host, current, {
+      lang: block.lang,
+      onRun: isPython && options.onRun ? () => runButton?.click() : undefined,
+      onDone: finishEditing,
+    });
+    editor.focus();
+    editButton.textContent = "Done";
+    editButton.disabled = false;
+  };
+
+  editButton.addEventListener("click", () => void (editor ? finishEditing() : startEditing()));
+  resetButton.addEventListener("click", () =>
+  {
+    editor?.destroy();
+    editor = null;
+    current = block.code;
+    options.onEdit?.(index, null);
+    showCode();
+    editButton.textContent = "Edit";
+    resetButton.hidden = true;
+  });
+  resetButton.hidden = current === block.code;
+
+  if (options.onEdit) tools.append(resetButton, editButton);
+
+  // ▶ Run for Python: saves any edit in progress, then runs.
+  if (isPython && options.onRun)
   {
     const button = el("button", { className: "small run-btn", text: "▶ Run" });
 
+    runButton = button;
     button.type = "button";
-    button.title = "Run this code in your browser (no internet, stopped after 5 s)";
+    button.title = "Run this code in your browser (no internet, stopped after 5 s). Ctrl/Cmd+Enter while editing";
     button.addEventListener("click", async () =>
     {
+      finishEditing();
       button.disabled = true;
       button.textContent = "Running…";
 
@@ -137,7 +222,7 @@ function renderCode(block: Extract<Block, { kind: "code" }>, index: number, opti
     tools.append(button);
   }
 
-  if (block.complete) tools.append(copyButton(() => block.code, `Copy ${block.lang || "code"}`));
+  tools.append(copyButton(() => editor?.text() ?? current, `Copy ${block.lang || "code"}`));
 
   return wrapper;
 }

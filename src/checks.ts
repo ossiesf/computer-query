@@ -10,7 +10,7 @@
  * @module
  */
 import { parseMarkdown, type Block } from "./markdown";
-import type { MathCheck } from "./types";
+import type { CodeEdits, MathCheck } from "./types";
 
 // ---------- Python ----------
 
@@ -45,6 +45,12 @@ export interface CodeBlockRef
   block: number;
   lang: string;
   code: string;
+}
+
+/** The blocks with your edits in place of the model's code (see `CodeEdits`). */
+export function withEdits(blocks: readonly CodeBlockRef[], edits: CodeEdits | undefined): CodeBlockRef[]
+{
+  return blocks.map((b) => (edits?.[b.block] === undefined ? b : { ...b, code: edits[b.block] }));
 }
 
 /** Every code block in reading order, including ones inside lists and quotes. */

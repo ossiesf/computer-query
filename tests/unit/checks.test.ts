@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
   capOutput, checkAnswer, codeBlocks, codeFixPrompt, describeRuns, errorTail, evaluate, findCalculations, formatNumber,
-  mathFixPrompt, missingModule, needsFix, pythonBlocks, skipReason, type CheckTools, type CodeRun,
+  mathFixPrompt, missingModule, needsFix, pythonBlocks, skipReason, withEdits, type CheckTools, type CodeRun,
 } from "../../src/checks";
+import { parseState } from "../../src/storage";
 
 // ---------- Python ----------
 
@@ -273,5 +274,40 @@ describe("checkAnswer", () =>
       block: 0, status: "skipped", output: "",
       note: "Python didn't load (Failed to fetch dynamically imported module: http://localhost:5173/pyodide/pyodide.mjs)",
     }]);
+  });
+});
+
+// ---------- Your edits ----------
+
+describe("withEdits", () =>
+{
+  const answer = "First:\n```python\nprint(1)\n```\nThen:\n```js\nx()\n```\nLast:\n```python\nprint(3)\n```";
+
+  it("swaps in edited code by block number and leaves the rest as the model wrote it", () =>
+  {
+    const blocks = withEdits(pythonBlocks(answer), { 2: "print(30)" });
+
+    expect(blocks.map((b) => [b.block, b.code])).toEqual([[0, "print(1)"], [2, "print(30)"]]);
+  });
+
+  it("saved edits survive loading; malformed ones are dropped, and old styling still migrates", () =>
+  {
+    const saved = {
+      chat: [
+        { role: "assistant", content: "a", codeEdits: { 0: "print(2)", x: "bad", 1: 7 } },
+        { role: "assistant", content: "b", codeEdits: ["nonsense"] },
+        { role: "assistant", content: "c", codeEdits: { 0: "y" }, meta: { cls: "warn" } },
+      ],
+    };
+    const chat = parseState(saved).chat;
+
+    expect(chat[0]).toEqual({ role: "assistant", content: "a", codeEdits: { 0: "print(2)" } });
+    expect(chat[1]).toEqual({ role: "assistant", content: "b" });
+    expect(chat[2]).toEqual({ role: "assistant", content: "c", codeEdits: { 0: "y" }, meta: { tone: "warn" } });
+  });
+
+  it("changes nothing without edits", () =>
+  {
+    expect(withEdits(pythonBlocks(answer), undefined)).toEqual(pythonBlocks(answer));
   });
 });

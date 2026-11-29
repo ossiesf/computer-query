@@ -3,7 +3,7 @@
  *
  * @module
  */
-import { checkAnswer, pythonBlocks, type CheckedAnswer } from "./checks";
+import { checkAnswer, pythonBlocks, withEdits, type CheckedAnswer } from "./checks";
 import { PythonRunner } from "./python/pythonRunner";
 import { describeContext, effectiveContext, packContext, updateDigest, type ContextChoice, type PackOutcome, type PackResult } from "./context";
 import { messageForModel, type Attachment } from "./attachments";
@@ -95,16 +95,17 @@ export class App
       },
       // Dev mode only: ✓/✗ buttons to label answers, for measuring the style check.
       dev ? { onLabel: (entry, label) => void this.labelAnswer(entry, label) } : null,
-      // ▶ Run on Python blocks: runs that block (with the ones before it) again.
+      // Editing code, and ▶ Run on Python blocks: runs that block (with the ones before it, as edited) again.
       {
         enabled: () => this.settings.runPython,
-        run: async (answer, block) =>
+        run: async (answer, block, edits) =>
         {
-          const blocks = pythonBlocks(answer).filter((b) => b.block <= block);
+          const blocks = withEdits(pythonBlocks(answer), edits).filter((b) => b.block <= block);
           const runs = await this.python.run(blocks);
 
           return runs.find((r) => r.block === block);
         },
+        edited: () => this.save(),
       },
     );
     this.settingsDialog = new SettingsDialog(() => this.settings, () => this.state.notes, {

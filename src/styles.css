@@ -193,6 +193,11 @@ button.confirming { border-color: #c96a4a; color: #f0a58b; }
 
 /* ---------- Checking answers: code output, math line, first attempt ---------- */
 .code-tools { display: inline-flex; align-items: center; gap: 6px; }
+.code-label { display: inline-flex; align-items: center; gap: 8px; }
+.code-edited { font-size: 10px; color: var(--accent); border: 1px solid var(--accent); border-radius: 3px; padding: 0 4px; }
+.code-block.edited { border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); }
+.code-editor .cm-editor { max-height: 60vh; }
+.code-editor .cm-scroller { overflow: auto; }
 .run-btn { font-size: 11px; padding: 1px 8px; }
 .code-output { border-top: 1px solid var(--line); background: var(--code-head); }
 .code-output-head { padding: 3px 10px; font-size: 11px; color: var(--muted); }

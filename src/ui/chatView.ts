@@ -9,7 +9,7 @@ import { replyFacts, type Fact } from "../replyFacts";
 import { attachmentChip, copyButton, el } from "./widgets";
 import { shortName } from "../models";
 import { renderRichText } from "./richText";
-import type { ChatEntry, ReplyMeta, TokenInfo } from "../types";
+import type { ChatEntry, CodeEdits, ReplyMeta, TokenInfo } from "../types";
 
 /** How close to the bottom (px) still counts as "following" the newest text. */
 const FOLLOW_THRESHOLD_PX = 80;
@@ -42,13 +42,15 @@ export interface PendingReply
   remove(): void;
 }
 
-/** Running an answer's Python again from its ▶ Run button. */
+/** Editing an answer's code, and running its Python again from its ▶ Run button. */
 export interface CodeRunOptions
 {
   /** True when running code is turned on in Settings. */
   enabled: () => boolean;
-  /** Runs Python block `block` of `answer` (with the blocks before it) and returns its result. */
-  run: (answer: string, block: number) => Promise<CodeRun | undefined>;
+  /** Runs Python block `block` of `answer` (with the blocks before it, with your edits) and returns its result. */
+  run: (answer: string, block: number, edits: CodeEdits | undefined) => Promise<CodeRun | undefined>;
+  /** Called after an edit is saved or reset, to save the chat. */
+  edited: () => void;
 }
 
 /** How unanswered questions offer to be asked again. */
@@ -112,12 +114,14 @@ export class ChatView
 
     if (entry.role === "assistant")
     {
-      // Markdown, with Python output panels and ▶ Run buttons when running code is on.
+      // Markdown, with editable code, and Python output panels and ▶ Run buttons when running code is on.
       const canRun = this.code?.enabled() ?? false;
 
       renderRichText(body, entry.content, {
         codeRuns: entry.meta?.codeRuns,
-        onRun: canRun ? (block) => this.code!.run(entry.content, block) : undefined,
+        onRun: canRun ? (block) => this.code!.run(entry.content, block, entry.codeEdits) : undefined,
+        edits: entry.codeEdits,
+        onEdit: this.code ? (block, code) => this.saveEdit(entry, block, code) : undefined,
       });
     }
 
@@ -337,6 +341,20 @@ export class ChatView
       details.append(el("summary", { text: "Exact request sent" }), el("pre", { text: meta.request }));
       message.append(details);
     }
+  }
+
+  /** Saves (or, with `null`, removes) your edit of one code block, then saves the chat. */
+  private saveEdit(entry: AssistantEntry, block: number, code: string | null): void
+  {
+    const edits = { ...entry.codeEdits };
+
+    if (code === null) delete edits[block];
+    else edits[block] = code;
+
+    if (Object.keys(edits).length) entry.codeEdits = edits;
+    else delete entry.codeEdits;
+
+    this.code?.edited();
   }
 
   /** "In style? ✓ ✗" — clicking the selected one again clears the label. */

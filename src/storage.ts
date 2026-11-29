@@ -7,7 +7,7 @@ import { cleanAttachments } from "./attachments";
 import { DEFAULT_SETTINGS, MAX_SAVED_CHAT, MODEL_FAMILIES, PREVIOUS_DEFAULT_PROMPTS, SHIP_COMPUTER_PROMPT, STORAGE_KEY } from "./config";
 import { MAX_INPUT_HISTORY, addToHistory } from "./inputHistory";
 import { isFamilyKey } from "./models";
-import type { AppState, ChatEntry, Settings } from "./types";
+import type { AppState, ChatEntry, CodeEdits, Settings } from "./types";
 
 /** Default settings, no notes, no chat. */
 export function freshState(): AppState
@@ -55,6 +55,16 @@ function strings(value: unknown): string[]
   return Array.isArray(value) ? value.filter((v): v is string => typeof v === "string") : [];
 }
 
+/** Saved code edits that are well-formed (numeric keys, string code), or undefined if none are. */
+function cleanCodeEdits(value: unknown): CodeEdits | undefined
+{
+  if (!value || typeof value !== "object" || Array.isArray(value)) return undefined;
+
+  const entries = Object.entries(value).filter(([key, code]) => /^\d+$/.test(key) && typeof code === "string");
+
+  return entries.length ? Object.fromEntries(entries) : undefined;
+}
+
 /** v0.4 stored message styling as `cls`; now `tone` (replies) and `danger` (notes). */
 function migrateChatEntry(entry: ChatEntry): ChatEntry
 {
@@ -71,11 +81,27 @@ function migrateChatEntry(entry: ChatEntry): ChatEntry
     return cleaned ? { ...rest, attachments: cleaned } : rest;
   }
 
-  if (legacy.role === "assistant" && legacy.meta?.cls)
+  if (legacy.role === "assistant")
   {
-    const { cls, ...meta } = legacy.meta;
+    let reply: ChatEntry & { meta?: { cls?: string } } = legacy;
 
-    return { ...legacy, meta: { ...meta, ...(cls === "warn" || cls === "bad" ? { tone: cls } : {}) } };
+    // Code edits: keep only text edits keyed by block number; drop the field when there are none.
+    if ("codeEdits" in reply)
+    {
+      const { codeEdits, ...rest } = reply;
+      const cleaned = cleanCodeEdits(codeEdits);
+
+      reply = cleaned ? { ...rest, codeEdits: cleaned } : rest;
+    }
+
+    if (reply.meta?.cls)
+    {
+      const { cls, ...meta } = reply.meta;
+
+      reply = { ...reply, meta: { ...meta, ...(cls === "warn" || cls === "bad" ? { tone: cls } : {}) } };
+    }
+
+    return reply;
   }
 
   return entry;
