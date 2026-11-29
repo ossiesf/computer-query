@@ -214,6 +214,7 @@ test("a crash offers \"Ask about this error\", which sends the code as edited an
   await code.getByRole("textbox", { name: "Code editor" }).pressSequentially("print(totl");
   await code.getByRole("textbox", { name: "Code editor" }).press("ControlOrMeta+Enter");
   await expect(code.locator(".code-output-head")).toContainText("✗ Crashed");
+  await expect(code.getByRole("button", { name: "Ask about this error" })).toHaveClass(/fresh/); // fades in and pulses
   await code.getByRole("button", { name: "Ask about this error" }).click();
 
   // Sent right away: the question, with the edited code and the error attached.
@@ -227,4 +228,10 @@ test("a crash offers \"Ask about this error\", which sends the code as edited an
 
   expect(sent).toContain("print(totl)");
   expect(sent).toContain("NameError: name 'totl' is not defined");
+
+  // After a reload the saved crash still offers the button, without the animation.
+  await page.reload();
+  await modelReady(page);
+  await expect(page.getByRole("button", { name: "Ask about this error" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Ask about this error" })).not.toHaveClass(/fresh/);
 });

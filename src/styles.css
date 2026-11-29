@@ -203,6 +203,15 @@ button.confirming { border-color: #c96a4a; color: #f0a58b; }
 .code-output-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 3px 6px 3px 10px; font-size: 11px; color: var(--muted); min-height: 26px; }
 .code-output.ok .code-output-head { color: #7fd1a8; }
 .code-output.error .code-output-head, .code-output.timeout .code-output-head { color: #f0a58b; }
+/* "Ask about this error" fades in and pulses twice when a run you just started crashes, so it isn't missed. */
+.ask-error-btn.fresh { animation: ask-in 0.35s ease-out, ask-pulse 0.9s ease-out 0.35s 2; }
+@keyframes ask-in { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: none; } }
+@keyframes ask-pulse
+{
+  0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 60%, transparent); border-color: var(--accent); }
+  100% { box-shadow: 0 0 0 7px transparent; border-color: var(--line); }
+}
+@media (prefers-reduced-motion: reduce) { .ask-error-btn.fresh { animation: none; } }
 .code-output pre { margin: 0; padding: 4px 10px 8px; font-size: 12px; white-space: pre-wrap; max-height: 220px; overflow: auto; }
 .code-output pre.empty { color: var(--muted); font-style: italic; }
 .code-output.error pre { color: #f0a58b; }

@@ -219,7 +219,7 @@ function renderCode(block: Extract<Block, { kind: "code" }>, index: number, opti
       const result = await options.onRun!(index).catch((e: unknown): CodeRun => ({
         block: index, status: "skipped", output: "", note: notRunReason(e),
       }));
-      const next = result ? outputPanel(result, askFor(result)) : null;
+      const next = result ? outputPanel(result, askFor(result), true) : null;
 
       if (panel) panel.remove();
       if (next) wrapper.append(next);
@@ -235,8 +235,11 @@ function renderCode(block: Extract<Block, { kind: "code" }>, index: number, opti
   return wrapper;
 }
 
-/** "Output ✓ ran in 0.1 s" with what it printed, or the error, or why it wasn't run; crashes and timeouts can offer `ask`. */
-function outputPanel(run: CodeRun, ask?: () => void): HTMLElement
+/**
+ * "Output ✓ ran in 0.1 s" with what it printed, or the error, or why it wasn't run; crashes and timeouts can offer `ask`.
+ * `fresh` (a run you just started) makes the ask button fade in and pulse once, so it's noticed.
+ */
+function outputPanel(run: CodeRun, ask?: () => void, fresh = false): HTMLElement
 {
   const panel = el("div", { className: `code-output ${run.status}` });
   const seconds = run.ms === undefined ? "" : run.ms < 10 ? " in under 0.01 s" : ` in ${(run.ms / 1000).toFixed(run.ms < 100 ? 2 : 1)} s`;
@@ -254,7 +257,7 @@ function outputPanel(run: CodeRun, ask?: () => void): HTMLElement
 
   if (ask && (run.status === "error" || run.status === "timeout"))
   {
-    const button = el("button", { className: "small ask-error-btn", text: "Ask about this error" });
+    const button = el("button", { className: `small ask-error-btn${fresh ? " fresh" : ""}`, text: "Ask about this error" });
 
     button.type = "button";
     button.title = "Send this code and the error to the model and ask what's wrong";
