@@ -27,6 +27,8 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e
       - run: npm run build
+      # API docs + user guide, published at /docs/ (fails if anything is undocumented).
+      - run: npm run docs
 
       # On main, hand the built site to the deploy job.
       - if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'

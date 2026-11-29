@@ -1,7 +1,12 @@
-// Model selection: which model and precision to load for a device. Pure functions, no browser APIs.
+/**
+ * Model selection: which model and precision to load for a device. Pure functions, no browser APIs.
+ *
+ * @module
+ */
 import { MODEL_FAMILIES } from "./config";
 import type { DeviceInfo, FamilyKey, ModelFamily, Precision, Settings } from "./types";
 
+/** A model family by key (e.g. "qwen3_17b"). */
 export function familyByKey(key: FamilyKey): ModelFamily
 {
   const family = MODEL_FAMILIES.find((f) => f.key === key);
@@ -11,6 +16,7 @@ export function familyByKey(key: FamilyKey): ModelFamily
   return family;
 }
 
+/** True if a saved value is a known model family key. */
 export function isFamilyKey(value: unknown): value is FamilyKey
 {
   return MODEL_FAMILIES.some((f) => f.key === value);
@@ -42,6 +48,7 @@ export function smallerFamily(key: FamilyKey): ModelFamily | null
   return MODEL_FAMILIES[index + 1] ?? null;
 }
 
+/** The model Auto picks for this device, and the reason shown to the user. */
 export interface Recommendation
 {
   family: ModelFamily;
@@ -110,6 +117,7 @@ function isLarger(a: FamilyKey, b: FamilyKey): boolean
   return indexOf(a) < indexOf(b);
 }
 
+/** The model that will actually load: the user's choice or Auto's pick, with its WebLLM id. */
 export interface ResolvedModel
 {
   family: ModelFamily;

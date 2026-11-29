@@ -1,11 +1,18 @@
-// Connects state, the model, and the UI. Most logic lives in the modules this file imports.
+/**
+ * Connects state, the model, and the UI. Most logic lives in the modules this file imports.
+ *
+ * @module
+ */
+import { checkAnswer, pythonBlocks, type CheckedAnswer } from "./checks";
+import { PythonRunner } from "./python/pythonRunner";
+import { describeContext, effectiveContext, packContext, updateDigest, type ContextChoice, type PackOutcome, type PackResult } from "./context";
+import { messageForModel, type Attachment } from "./attachments";
 import { APP_VERSION, MODEL_FAMILIES, THINKING_TOKEN_BUDGET } from "./config";
 import { helpText, parseInput, type CommandName } from "./commands";
-import { buildMessages, lastAnsweredTurn, samplingParams } from "./conversation";
+import { buildMessages, buildSystemPrompt, lastAnsweredTurn, questionForModel, samplingParams } from "./conversation";
 import { describeDevice } from "./device";
-import { deviceFields, loadLog } from "./dev/loadLog";
 import { setStyleLabel, styleLog } from "./dev/styleLog";
-import { LoadTimer } from "./dev/loadTimer";
+import { deviceFields, loadLog, LoadTimer } from "./dev/loads";
 import type { DevView } from "./dev/devView";
 import { LocalModel, deleteCachedModel, formatUsage, isModelCached, type LoadProgress } from "./engine";
 import {
@@ -19,25 +26,24 @@ import {
 } from "./models";
 
 import { addToHistory } from "./inputHistory";
-import { generateStyledReply, type RepeatGuard } from "./respond";
+import { CANNED_RELATIONSHIP_REPLY, generateStyledReply, isRelationshipQuestion, type RepeatGuard } from "./respond";
 import { clearSavedState, freshState, loadState, parseState, saveState } from "./storage";
-import { CANNED_RELATIONSHIP_REPLY, isRelationshipQuestion } from "./style";
-import { wordCount } from "./thinking";
-import type { AppState, ChatEntry, DeviceInfo, FamilyKey, ReplyMeta, Settings } from "./types";
-import { ChatView } from "./ui/chatView";
+import type { AppState, ChatEntry, ChatMessage, DeviceInfo, FamilyKey, ReplyMeta, Settings, UserEntry } from "./types";
+import { ChatView, type PendingReply } from "./ui/chatView";
 import { Composer } from "./ui/composer";
-import { byId, downloadFile, today } from "./ui/dom";
-import { ModelPicker } from "./ui/modelPicker";
+import { byId, confirmOnSecondClick, downloadFile, ModelPicker, ThinkToggle, today } from "./ui/widgets";
 import { SettingsDialog, type SettingsChange } from "./ui/settingsDialog";
-import { ThinkToggle } from "./ui/thinkToggle";
 
 const RESET_CONFIRM_WINDOW_MS = 60_000;
 /** Model selected when Think is turned on with a model that can't reason. */
 const THINKING_FALLBACK: FamilyKey = "qwen3_17b";
 
 type Trigger = "manual" | "auto";
-type UserEntry = Extract<ChatEntry, { role: "user" }>;
 
+/**
+ * The app: owns the saved state, the model and the screen parts, and wires them together.
+ * Decisions live in the pure modules (context, respond, checks, …); this class calls them in order.
+ */
 export class App
 {
   private state: AppState = loadState();
@@ -53,6 +59,9 @@ export class App
 
   private readonly statusLine = byId("status");
   private readonly progressBar = byId<HTMLProgressElement>("progress");
+  /** Runs Python from answers in a background worker (loaded on first use). */
+  private readonly python = new PythonRunner();
+  private readonly clearChatButton = byId<HTMLButtonElement>("clearChatButton");
 
   private readonly chat: ChatView;
   private readonly composer = new Composer(
@@ -61,10 +70,12 @@ export class App
       input: byId<HTMLTextAreaElement>("input"),
       menu: byId<HTMLUListElement>("cmdMenu"),
       sendButton: byId<HTMLButtonElement>("sendButton"),
+      attachments: byId("attachments"),
     },
     () => this.state.notes,
     () => this.state.inputHistory,
-    (text) => void this.handleInput(text),
+    (text, attachments) => void this.handleInput(text, attachments),
+    () => this.loadedContext ?? this.settings.contextWindow,
   );
 
   private readonly picker = new ModelPicker(byId<HTMLSelectElement>("modelPicker"), (value) => this.pickModel(value));
@@ -84,6 +95,17 @@ export class App
       },
       // Dev mode only: ✓/✗ buttons to label answers, for measuring the style check.
       dev ? { onLabel: (entry, label) => void this.labelAnswer(entry, label) } : null,
+      // ▶ Run on Python blocks: runs that block (with the ones before it) again.
+      {
+        enabled: () => this.settings.runPython,
+        run: async (answer, block) =>
+        {
+          const blocks = pythonBlocks(answer).filter((b) => b.block <= block);
+          const runs = await this.python.run(blocks);
+
+          return runs.find((r) => r.block === block);
+        },
+      },
     );
     this.settingsDialog = new SettingsDialog(() => this.settings, () => this.state.notes, {
       changed: (kind) => this.onSettingsChanged(kind),
@@ -96,6 +118,9 @@ export class App
       clearChat: () => this.clearChat(),
       resetData: () => this.resetData(),
     });
+
+    // Header button: asks once, then clears the chat and the ↑ history.
+    confirmOnSecondClick(this.clearChatButton, "Confirm clear", () => this.clearChat());
   }
 
   private get settings(): Settings
@@ -111,6 +136,7 @@ export class App
     this.track(this.startUp(devicePromise));
   }
 
+  /** On page open: detect the device, show what Auto picks, and load the model (if auto-load is on). */
   private async startUp(devicePromise: Promise<DeviceInfo>): Promise<void>
   {
     this.device = await devicePromise;
@@ -175,7 +201,7 @@ export class App
 
       const target = resolveModel(this.settings, this.device);
 
-      if (this.model.loadedId === target.id && this.loadedContext === this.settings.contextWindow) return;
+      if (this.model.loadedId === target.id && this.loadedContext === this.contextFor(target).tokens) return;
 
       if (target.precision === "f16" && !this.device.f16)
       {
@@ -215,7 +241,8 @@ export class App
   private async loadOnce(target: ResolvedModel, trigger: Trigger): Promise<string | null>
   {
     const { id, precision } = target;
-    const contextWindow = this.settings.contextWindow;
+    const context = this.contextFor(target);
+    const contextWindow = context.tokens;
 
     // Dev mode: time each load phase and show it live.
     const cold = this.dev ? !(await isModelCached(id)) : null;
@@ -242,7 +269,10 @@ export class App
       });
 
       this.loadedContext = contextWindow;
-      this.setStatus(`Model online: ${shortName(id)} (${precision}) · context ${contextWindow} tokens`);
+
+      const capped = context.reason ? ` (${context.reason})` : "";
+
+      this.setStatus(`Model online: ${shortName(id)} (${precision}) · context ${contextWindow.toLocaleString()} tokens${capped}`);
     }
     catch (e)
     {
@@ -279,6 +309,7 @@ export class App
     void this.syncModel("manual");
   }
 
+  /** Deletes the selected model's downloaded files (Settings), unloading it first if it's in use. */
   private async deleteSelectedModel(): Promise<void>
   {
     if (!this.device.webgpu) return;
@@ -350,10 +381,15 @@ export class App
 
   // ---------- Input ----------
 
-  private async handleInput(text: string): Promise<void>
+  /** Handles a sent message: a /command runs here; anything else is asked as a question. */
+  private async handleInput(text: string, attachments: Attachment[] = []): Promise<void>
   {
-    this.state.inputHistory = addToHistory(this.state.inputHistory, text);
-    this.save();
+    // ↑ history keeps only what was typed, never pasted attachments.
+    if (text)
+    {
+      this.state.inputHistory = addToHistory(this.state.inputHistory, text);
+      this.save();
+    }
 
     if (this.resetDeadline && !/^\/reset\s+confirm\s*$/i.test(text))
     {
@@ -366,17 +402,18 @@ export class App
     if (parsed.kind === "command") return this.runCommand(parsed.name, parsed.arg);
     if (parsed.kind === "unknown-command") return this.note(`Unknown command: ${text}. Type /help.`);
 
-    return this.ask(text);
+    return this.ask(text, attachments);
   }
 
-  private async ask(question: string): Promise<void>
+  /** `question` is what was typed; attachments are sent after it (see attachments.ts). */
+  private async ask(question: string, attachments: Attachment[] = []): Promise<void>
   {
     const history = this.state.chat.slice();
-    const entry: UserEntry = { role: "user", content: question };
+    const entry: UserEntry = { role: "user", content: question, ...(attachments.length ? { attachments } : {}) };
 
     this.addEntry(entry);
 
-    if (this.settings.styleCanned && isRelationshipQuestion(question))
+    if (this.settings.styleCanned && attachments.length === 0 && isRelationshipQuestion(question))
     {
       this.addEntry({ role: "assistant", content: CANNED_RELATIONSHIP_REPLY, meta: { tag: "style: canned reply (model not called)" } });
 
@@ -396,7 +433,20 @@ export class App
         return;
       }
 
-      await this.reply(entry, question, history);
+      // What the model will see: recent history within the token budget, the summary, recalled exchanges.
+      const packed = this.buildRequest(messageForModel(question, attachments), history);
+
+      if (!packed.ok)
+      {
+        this.unsend(entry, question, attachments, packed.neededTokens, packed.availableTokens);
+
+        return;
+      }
+
+      const answered = await this.reply(entry, messageForModel(question, attachments), history, packed.result);
+
+      // Exchanges that didn't fit this time go into the running summary.
+      if (answered && this.settings.summarizeOlder) await this.summarizeDropped(packed.result.dropped);
     }
     finally
     {
@@ -418,9 +468,10 @@ export class App
     this.state.chat.splice(index, next?.role === "note" ? 2 : 1);
     this.save();
     this.chat.render(this.state.chat);
-    await this.ask(entry.content);
+    await this.ask(entry.content, entry.attachments);
   }
 
+  /** Marks a question as unanswered (no model, or an error) and shows why; the chat offers "Ask again". */
   private markUnanswered(entry: UserEntry, reason: string): void
   {
     entry.unanswered = true;
@@ -439,7 +490,8 @@ export class App
     removeNote();
   }
 
-  private async reply(entry: UserEntry, question: string, history: ChatEntry[]): Promise<void>
+  /** Answers the question. Returns true if an answer was added. */
+  private async reply(entry: UserEntry, question: string, history: ChatEntry[], packed: PackResult): Promise<boolean>
   {
     const pending = this.chat.pending(() => this.model.interrupt());
     const thinking = this.thinkingForRequest();
@@ -450,7 +502,7 @@ export class App
 
     try
     {
-      const messages = buildMessages(this.settings, this.state.notes, history, question);
+      const { messages } = packed;
       const canThink = this.currentFamily().supportsThinking;
 
       // Repeat guard: what to compare against, and the same request without history.
@@ -470,13 +522,19 @@ export class App
               withLogprobs: this.settings.showLogprobs,
               thinking,
               onText: ({ reasoning, answer, reasoningDone }) =>
-                pending.setText(reasoningDone ? answer : `Thinking… (${wordCount(reasoning)} words)`),
+              {
+                pending.setReasoning(reasoning, reasoningDone);
+                pending.setText(reasoningDone ? answer : "");
+              },
             }),
           complete: (msgs, opts) => this.model.complete(msgs, { ...opts, canThink }),
         },
         { check: this.settings.styleCheck, fix: this.settings.styleFix, repeatGuard, stopped: () => pending.stopped },
         (step) => pending.setNote(step),
       );
+
+      // Check the answer with tools: run its Python, recheck its math; one fix each if they fail.
+      const checked = await this.checkWithTools(result.text, messages, pending);
 
       // What appears under the reply: style tag, stats, model, and the details views.
       const { generation } = result;
@@ -486,7 +544,7 @@ export class App
         stats: formatUsage(generation.usage),
         model: this.model.loadedId ?? undefined,
         request: generation.request,
-        styleLog: result.log,
+        styleLog: [describeContext(packed, this.loadedContext ?? 0), ...result.log],
       };
 
       // Dev mode: record the check so it can be labeled ✓/✗ later.
@@ -501,22 +559,143 @@ export class App
 
       if (generation.reasoning) meta.reasoning = generation.reasoning;
       // Token shading covers the whole output, so it only lines up when there was no reasoning block.
-      if (result.matchesTokens && !generation.reasoning && generation.tokens.length) meta.tokens = generation.tokens;
+      if (result.matchesTokens && !checked.firstAttempt && !generation.reasoning && generation.tokens.length) meta.tokens = generation.tokens;
+
+      if (checked.codeRuns) meta.codeRuns = checked.codeRuns;
+      if (checked.codeFixed !== undefined) meta.codeFixed = checked.codeFixed;
+      if (checked.math) meta.math = checked.math;
+      if (checked.firstAttempt) meta.firstAttempt = checked.firstAttempt;
+      if (checked.firstAttemptReason) meta.firstAttemptReason = checked.firstAttemptReason;
 
       // Show the answer (or explain why there isn't one).
       const text =
-        result.text ||
+        checked.text ||
         (generation.reasoning
           ? "(Reasoning reached the token limit before an answer. Turn Think off, or raise Max tokens in Settings.)"
           : "(empty reply)");
 
       pending.remove();
       this.addEntry({ role: "assistant", content: text, meta });
+
+      return true;
     }
     catch (e)
     {
       pending.remove();
       this.markUnanswered(entry, `Not answered: ${e instanceof Error ? e.message : e}`);
+
+      return false;
+    }
+  }
+
+  // ---------- Checking answers with tools ----------
+
+  /** Runs the tool checks on an answer (see checks.ts), with the Python worker and the model's fixes. */
+  private checkWithTools(answer: string, messages: ChatMessage[], pending: PendingReply): Promise<CheckedAnswer>
+  {
+    return checkAnswer(answer, { runPython: this.settings.runPython, checkMath: this.settings.checkMath }, {
+      run: (blocks) =>
+      {
+        this.python.onFirstLoad = () => pending.setNote("Downloading Python to run the code (about 10 MB, first time only)…");
+
+        return this.python.run(blocks);
+      },
+      fix: (text, evidence) => this.fixAnswer(messages, text, evidence, pending),
+      note: (text) => pending.setNote(text),
+      stopped: () => pending.stopped,
+    });
+  }
+
+  /** One fix: the model sees its answer and the evidence, and rewrites the answer (streamed in). */
+  private async fixAnswer(messages: ChatMessage[], answer: string, evidence: string, pending: PendingReply): Promise<string | null>
+  {
+    try
+    {
+      const generation = await this.model.generate(
+        [...messages, { role: "assistant", content: answer }, { role: "user", content: evidence }],
+        {
+          params: samplingParams(this.settings),
+          withLogprobs: false,
+          // Only Qwen3 takes a thinking flag; a fix doesn't need to reason.
+          thinking: this.currentFamily().supportsThinking ? false : undefined,
+          onText: ({ answer: text }) => pending.setText(text),
+        },
+      );
+
+      return generation.text.trim() || null;
+    }
+    catch (e)
+    {
+      console.warn("Fix failed", e);
+      pending.setText(answer);
+
+      return null;
+    }
+  }
+
+  // ---------- Context: what the model sees ----------
+
+  /** The context window to load for a model: the setting, capped by the model and this device. */
+  private contextFor(target: ResolvedModel): ContextChoice
+  {
+    return effectiveContext(this.settings.contextWindow, target.family, this.device);
+  }
+
+  /** Packs the question with as much history as fits (see context.ts). */
+  private buildRequest(question: string, history: ChatEntry[]): PackOutcome
+  {
+    const answerTokens = this.settings.max_tokens + (this.thinkingForRequest() ? THINKING_TOKEN_BUDGET : 0);
+
+    return packContext({
+      system: buildSystemPrompt(this.settings, this.state.notes),
+      digest: this.state.digest,
+      history,
+      question: questionForModel(this.settings, question),
+      contextTokens: this.loadedContext ?? this.settings.contextWindow,
+      answerTokens,
+      maxTurns: this.settings.historyTurns,
+      recall: this.settings.recallOlder,
+    });
+  }
+
+  /** The question can't fit: take it back out of the chat and put it back in the input box. */
+  private unsend(entry: UserEntry, question: string, attachments: Attachment[], needed: number, available: number): void
+  {
+    this.state.chat = this.state.chat.filter((e) => e !== entry);
+    this.save();
+    this.chat.render(this.state.chat);
+    this.composer.restore(question, attachments);
+    this.setStatus(
+      `Not sent: this question is about ${needed.toLocaleString()} tokens, but there's room for about ${available.toLocaleString()} ` +
+        "in this model's context (after space for the answer). Shorten it, or raise Context window in Settings.",
+    );
+  }
+
+  /** Adds exchanges that fell out of the window to the running summary. Keeps the old one if this fails. */
+  private async summarizeDropped(dropped: number[]): Promise<void>
+  {
+    try
+    {
+      const update = await updateDigest(this.state.chat, dropped, this.state.digest, (messages) =>
+      {
+        this.setStatus("Summarizing older messages…");
+
+        return this.model.complete(messages, { maxTokens: 300, temperature: 0, canThink: false });
+      });
+
+      if (!update) return;
+
+      const count = update.exchanges.length;
+
+      this.state.digest = update.digest;
+      update.exchanges.forEach((e) => (e.user.summarized = true));
+      this.save();
+      this.setStatus(`Older messages summarized (${count} more exchange${count === 1 ? "" : "s"}).`);
+    }
+    catch (e)
+    {
+      console.warn("Summary failed", e);
+      this.setStatus("Couldn't summarize older messages; they're left out of the context for now.");
     }
   }
 
@@ -550,6 +729,7 @@ export class App
     return this.currentFamily().supportsThinking ? this.settings.thinking : undefined;
   }
 
+  /** Think button: turns reasoning on or off, switching to a Qwen3 model if the loaded one can't think. */
   private toggleThinking(): void
   {
     const turningOn = !this.settings.thinking;
@@ -566,6 +746,7 @@ export class App
     }
   }
 
+  /** Updates the Think button's on/off state and tooltip for the current setting and model. */
   private updateThinkButton(): void
   {
     const family = this.currentFamily();
@@ -575,6 +756,7 @@ export class App
 
   // ---------- Commands ----------
 
+  /** Runs a slash command (/remember, /forget, /notes, /clear, /help, /reset). */
   private async runCommand(name: CommandName, arg: string): Promise<void>
   {
     switch (name)
@@ -622,6 +804,7 @@ export class App
     }
   }
 
+  /** The models already downloaded in this browser, for the picker and /reset. */
   private async cachedModels()
   {
     const all = MODEL_FAMILIES.flatMap((family) => (["f16", "f32"] as const).map((precision) => ({ family, precision })));
@@ -630,6 +813,7 @@ export class App
     return all.filter((_, i) => cached[i]);
   }
 
+  /** /reset: lists what will be deleted and asks for a second /reset to confirm. */
   private async warnBeforeReset(): Promise<void>
   {
     this.resetDeadline = Date.now() + RESET_CONFIRM_WINDOW_MS;
@@ -655,6 +839,7 @@ export class App
     this.addEntry({ role: "note", content: lines.join("\n"), danger: true });
   }
 
+  /** Deletes everything: settings, notes, chat, dev data and downloaded models. */
   private async resetEverything(): Promise<void>
   {
     this.resetDeadline = 0;
@@ -685,6 +870,7 @@ export class App
 
   // ---------- Settings dialog actions ----------
 
+  /** Reacts to a settings change: reloads the model if needed, redraws the chat, and saves. */
   private onSettingsChanged(kind: SettingsChange): void
   {
     this.save();
@@ -697,17 +883,20 @@ export class App
     }
   }
 
+  /** Saves notes after they're edited in Settings. */
   private onNotesChanged(): void
   {
     this.save();
     this.settingsDialog.renderNotes();
   }
 
+  /** Downloads settings, notes and chat as a JSON file (Settings → Export). */
   private exportData(): void
   {
     downloadFile(`computer-query-${today()}.json`, JSON.stringify(this.state, null, 2), "application/json");
   }
 
+  /** Replaces settings, notes and chat with a previously exported JSON file, after migrating it. */
   private async importData(file: File): Promise<void>
   {
     try
@@ -721,11 +910,18 @@ export class App
     }
   }
 
+  /** Deletes the chat and the sent-message (↑) history from this device; settings and notes stay. */
   private clearChat(): void
   {
+    if (this.busy) return this.setStatus("Wait for the reply to finish, or stop it, before clearing the chat.");
+
     this.state.chat = [];
+    this.state.inputHistory = [];
+    delete this.state.digest;
+    this.composer.resetHistory();
     this.save();
     this.chat.render(this.state.chat);
+    this.setStatus("Chat cleared.");
   }
 
   /** Clears settings, notes, and chat; keeps downloaded models. */
@@ -736,6 +932,7 @@ export class App
     this.afterStateReplaced("Settings, notes, and chat cleared. Downloaded models kept.");
   }
 
+  /** After an import or reset: redraws everything, reloads the model if needed, and reports `message`. */
   private afterStateReplaced(message: string): void
   {
     this.save();
@@ -747,6 +944,7 @@ export class App
 
   // ---------- Helpers ----------
 
+  /** Adds a chat entry, saves the chat, and shows it. */
   private addEntry(entry: ChatEntry): void
   {
     this.state.chat.push(entry);
@@ -754,11 +952,13 @@ export class App
     this.chat.append(entry);
   }
 
+  /** Adds a note to the chat (status-style messages like "Note saved."). */
   private note(text: string): void
   {
     this.addEntry({ role: "note", content: text });
   }
 
+  /** Saves state to localStorage; shows a warning if the browser's storage is full. */
   private save(): void
   {
     const error = saveState(this.state);
@@ -766,18 +966,22 @@ export class App
     if (error) this.setStatus(`Could not save to browser storage: ${error}`);
   }
 
+  /** While busy (answering, loading, resetting), Send and Clear chat are disabled. */
   private setBusy(busy: boolean): void
   {
     this.busy = busy;
     this.composer.setBusy(busy);
+    this.clearChatButton.disabled = busy;
     if (!busy) this.composer.focus();
   }
 
+  /** Replaces the status line under the title. */
   private setStatus(text: string): void
   {
     this.statusLine.textContent = text;
   }
 
+  /** Adds text to the end of the status line (e.g. load timing in dev mode). */
   private appendStatus(text: string): void
   {
     this.statusLine.textContent += text;

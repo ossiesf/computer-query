@@ -1,6 +1,14 @@
-// Shared types used across the app.
+/**
+ * Shared types used across the app.
+ *
+ * @module
+ */
+import type { Attachment } from "./attachments";
+import type { CodeRun } from "./checks";
 
+/** Weight format: q4f16 (needs shader-f16, faster) or q4f32. */
 export type Precision = "f16" | "f32";
+/** The model families the app offers. */
 export type FamilyKey = "qwen3_4b" | "qwen3_17b" | "qwen15" | "llama1" | "smol360";
 
 /** One model, available in two precisions. */
@@ -14,8 +22,11 @@ export interface ModelFamily
   vramMB: Record<Precision, number>;
   /** Can reason in a <think> block before answering (Qwen3). */
   supportsThinking: boolean;
+  /** Longest context the model was trained for, in tokens (from its model card). */
+  maxContext: number;
 }
 
+/** The sampling settings (temperature, top-p, max tokens, penalties, history turns, seed). */
 export interface SamplingSettings
 {
   temperature: number;
@@ -31,6 +42,7 @@ export interface SamplingSettings
 /** "model": the loaded model judges each answer; "rules": word lists only; "off": no check. */
 export type StyleCheckMode = "model" | "rules" | "off";
 
+/** Everything in Settings, saved in the browser. Changes need a migration in storage.ts. */
 export interface Settings extends SamplingSettings
 {
   model: FamilyKey | "auto";
@@ -52,6 +64,14 @@ export interface Settings extends SamplingSettings
   /** If the check fails, let the model rewrite the answer (up to MAX_STYLE_FIXES tries). */
   styleFix: boolean;
   useNotes: boolean;
+  /** Summarize exchanges that no longer fit in the context window (one extra model call when needed). */
+  summarizeOlder: boolean;
+  /** Bring back older exchanges that share words with the new question. */
+  recallOlder: boolean;
+  /** Run Python code blocks in answers (Pyodide, in a worker) and fix once if they crash. */
+  runPython: boolean;
+  /** Recheck calculations written in answers with a calculator and fix once if wrong. */
+  checkMath: boolean;
   /** Which defaults these settings were saved with (see SETTINGS_VERSION). */
   settingsVersion: number;
 }
@@ -59,8 +79,10 @@ export interface Settings extends SamplingSettings
 /** [token text, log probability, top alternatives as [text, logprob]] */
 export type TokenInfo = [token: string, logprob: number, alternatives: [string, number][]];
 
+/** Color for a reply's style result: warning or bad. */
 export type Tone = "warn" | "bad";
 
+/** Everything saved with an answer besides its text: style result, stats, reasoning, checks, … */
 export interface ReplyMeta
 {
   tag?: string;
@@ -76,14 +98,40 @@ export interface ReplyMeta
   /** Dev mode: the style-check record in IndexedDB, and your ✓/✗ label for this answer. */
   styleRunId?: number;
   styleLabel?: "good" | "bad";
+  /** Python check: what each code block did when run (see checks.ts). */
+  codeRuns?: CodeRun[];
+  /** true: the code crashed and the model's fix works; false: the fix didn't help. Absent: no fix tried. */
+  codeFixed?: boolean;
+  /** Calculator check of calculations written in the answer (see checks.ts). */
+  math?: MathCheck;
+  /** The answer before a code or math fix replaced it, kept so the change is never silent. */
+  firstAttempt?: string;
+  /** Why it was replaced, e.g. "Its code crashed: NameError: name 'totl' is not defined". */
+  firstAttemptReason?: string;
 }
 
+/** The calculator check's result for one answer. */
+export interface MathCheck
+{
+  checked: number;
+  /** Calculations the first answer got wrong. */
+  wrong: { expression: string; stated: number; actual: number }[];
+  /** After a fix: true if the new answer's calculations all check out. */
+  fixed?: boolean;
+}
+
+/** A question in the chat. */
+export type UserEntry = Extract<ChatEntry, { role: "user" }>;
+
+/** A chat entry: a question, an answer (with its details), or a note. */
 export type ChatEntry =
   /** `unanswered`: the model couldn't reply (none loaded, or an error); the UI offers "Ask again". */
-  | { role: "user"; content: string; unanswered?: boolean }
+  /** `content` is what was typed; `attachments` are large pastes sent after it (see attachments.ts). */
+  | { role: "user"; content: string; unanswered?: boolean; attachments?: Attachment[]; summarized?: boolean }
   | { role: "assistant"; content: string; meta?: ReplyMeta }
   | { role: "note"; content: string; danger?: boolean };
 
+/** Everything saved in the browser: settings, notes, chat, ↑ history, and the long-chat summary. */
 export interface AppState
 {
   settings: Settings;
@@ -91,6 +139,8 @@ export interface AppState
   chat: ChatEntry[];
   /** Everything sent from the input box (questions and /commands), oldest first, for ↑/↓. */
   inputHistory: string[];
+  /** Running summary of exchanges that no longer fit in the context window (see context.ts). */
+  digest?: string;
 }
 
 /** A message in the format WebLLM's OpenAI-style API expects. */
@@ -100,6 +150,7 @@ export interface ChatMessage
   content: string;
 }
 
+/** What the browser reports about the device, or that WebGPU isn't available. */
 export type DeviceInfo =
   | { webgpu: false }
   | {

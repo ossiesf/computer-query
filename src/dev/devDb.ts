@@ -1,10 +1,15 @@
-// The dev-mode IndexedDB database (one per browser). Data never leaves the device.
-//   loads:     one record per model load (timings)
-//   styleRuns: one record per style check (verdicts, rewrites, timings, your ✓/✗ label)
+/**
+ * The dev-mode IndexedDB database (one per browser). Data never leaves the device.
+ * loads:     one record per model load (timings)
+ * styleRuns: one record per style check (verdicts, rewrites, timings, your ✓/✗ label)
+ *
+ * @module
+ */
 
 const DB_NAME = "computer-query-dev";
 const DB_VERSION = 2; // v1 had only "loads"
 
+/** The two dev-mode tables: model load timings and style-check runs. */
 export type StoreName = "loads" | "styleRuns";
 
 let dbPromise: Promise<IDBDatabase> | null = null;
@@ -54,10 +59,15 @@ async function withStore<T>(
 export function devStore<T extends { id?: number }>(name: StoreName)
 {
   return {
+    /** Adds a record and returns its new id. */
     add: (record: T) => withStore(name, "readwrite", (s) => s.add(record)) as Promise<number>,
+    /** One record by id. */
     get: (id: number) => withStore<T | undefined>(name, "readonly", (s) => s.get(id)),
+    /** Replaces a record (same id). */
     put: (record: T) => withStore(name, "readwrite", (s) => s.put(record)),
+    /** Every record in the table. */
     all: () => withStore<T[]>(name, "readonly", (s) => s.getAll()),
+    /** Deletes every record in the table. */
     clear: () => withStore(name, "readwrite", (s) => s.clear()),
   };
 }

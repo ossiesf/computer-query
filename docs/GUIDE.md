@@ -1,0 +1,140 @@
+---
+title: User guide
+---
+
+# Computer Query: user guide
+
+Computer Query is a free AI assistant for learning that runs entirely in your browser. The AI model downloads once and then runs on your own computer's graphics chip (GPU). Nothing you type is sent anywhere.
+
+**Live preview:** <https://ossiesf.github.io/computer-query/>
+
+---
+
+## Getting started
+
+**What you need:** a desktop browser with WebGPU: Chrome or Edge (recent versions), or Safari 26 or later. If your browser can't run it, the page says so instead of loading.
+
+**The first visit** downloads a model (about 0.4–3.4 GB depending on the model; the status line shows progress). After that it loads from your browser's storage in a few seconds, and works without the internet.
+
+**Which model:** "Auto" picks one for your device (shown in the menu at the top). You can choose another from the same menu:
+
+| Model | Download | Notes |
+|---|---|---|
+| Qwen3 4B | ~3.4 GB | Strongest; slower; can Think |
+| Qwen3 1.7B | ~2.0 GB | Good balance; can Think |
+| Qwen2.5 1.5B | ~1.6 GB | Auto's usual pick on a desktop |
+| Llama 3.2 1B | ~0.9 GB | Smaller, faster |
+| SmolLM2 360M | ~0.4 GB | Tiny; for weak devices |
+
+If a model fails to load, Auto tries the next smaller one.
+
+---
+
+## Asking questions
+
+- Type in the box and press **Enter** (or **Send**). **Shift+Enter** adds a new line.
+- **↑ / ↓** in the box steps through what you've sent before, like a terminal.
+- While a reply is being written, three dots show until the first words appear, and a **Stop** button sits inside the reply. Stopping keeps what was written so far.
+- If a question couldn't be answered (no model yet, or an error), it shows **↻ Ask again**.
+
+### Pasting large text
+
+Paste something long (1,000+ characters or 15+ lines) and it becomes a **chip** above the box instead of filling it. Type your question and send: the model gets your question followed by the pasted text. Click a chip to preview it; **×** (or Backspace in an empty box) removes it. Typing, however long, never turns into a chip. If the paste may be too long for the model's memory, the chip shows a warning.
+
+---
+
+## Reading answers
+
+- **Formatting:** answers show headings, lists, tables, bold and italic, and code boxes with a **copy** button. Links open in a new tab. The copy button under an answer copies the whole answer.
+- **Facts under each reply:** a one-line summary (model, speed, and anything worth knowing, like "code fixed"). Click it for the full table: model, Think, prompt and answer tokens, speed, time to the first word, the code and math checks, and what was sent ("Context").
+
+### Think (Qwen3 models)
+
+The **Think** button under the input makes the model reason before answering. The reasoning streams into its own area above the answer as it's written, then collapses to "Reasoning (N words)"; click it to read it again. Thinking makes answers better on hard questions and slower on all of them. Clicking Think with a model that can't reason switches to Qwen3 1.7B.
+
+---
+
+## Checking answers with tools
+
+Small models make confident mistakes, especially in arithmetic and code. Two checks catch some of them. Both are on by default; turn them off in **Settings → Checking answers**.
+
+**Running Python.** Python code in an answer is run right in your browser, and its output appears under the code ("Output ✓ ran in 0.1 s"). Press **▶ Run** to run it again. If the code crashes, the model is shown the error and rewrites its answer once; the reply says so, and **Show first attempt** shows the broken version and the error. Code runs with no internet access, can't ask for keyboard input, and is stopped after 5 seconds. Code that needs files, the internet, keyboard input, or packages like numpy isn't run, and says why. The first run downloads Python (about 13 MB, once).
+
+**Checking math.** Calculations written in an answer (like `17 × 23 = 381`) are recomputed with a calculator. If one is wrong, the model gets the right numbers and rewrites its answer once, and the reply shows the correction ("⚠ Corrected: 17 × 23 is 391, not 381"). Correct math gets "✓ Math checked". It only checks calculations written out with an `=`; it can't check reasoning or numbers stated in words.
+
+---
+
+## Long chats
+
+The model has no memory of its own: each question is sent with as much of the chat as fits in its **context window** (16,384 tokens by default; Settings lets you choose 2,048 to 32,768, capped by the model and at 4,096 on low-memory devices). Bigger windows remember more but use more GPU memory and make each answer start later.
+
+- Recent exchanges are sent in full (up to **History turns**, 20 by default). Pasted text is only re-sent with the latest question.
+- When older exchanges no longer fit, the model writes a short **summary** of them, sent with each question (Settings → Long chats → Summarize older messages).
+- Older exchanges that share words with your new question are **brought back** in full (up to two).
+- A question too long to fit isn't sent; it goes back to the box with a note.
+
+---
+
+## Settings
+
+Open **Settings** (top right).
+
+| Section | What's there |
+|---|---|
+| Model | Model, precision (q4f16 is faster; q4f32 for GPUs without shader-f16), context window, auto-load on open, delete a downloaded model |
+| Sampling | Temperature, top-p, max tokens, frequency and presence penalties, history turns, seed. Each has a note on what it does to answers; changing them is a good way to learn how sampling works |
+| Learning view | Show reasoning, token probabilities (shades each word by how sure the model was), stats, and the exact request sent |
+| Style enforcement | The optional "ship's computer" voice checks (off by default) |
+| System prompt | Instructions sent before every chat (empty by default). "Use ship's-computer prompt" fills in the impersonal style |
+| Checking answers | Run Python; check math |
+| Long chats | Summarize older messages; bring back relevant older messages |
+| Notes (memory) | Notes sent with every question (see /remember) |
+| Data | Export, import, clear chat, reset |
+
+---
+
+## Commands
+
+Type `/` in the box to see them.
+
+| Command | What it does |
+|---|---|
+| `/remember <text>` | Saves a note that's sent with every question ("I'm studying 8th-grade biology") |
+| `/forget <number>` | Deletes a note |
+| `/notes` | Lists your notes |
+| `/clear` | Clears the chat and sent-message history (notes and settings kept) |
+| `/help` | Lists commands |
+| `/reset` | Deletes everything, including downloaded models (asks you to type it twice) |
+
+---
+
+## Your data and privacy
+
+Everything stays in your browser on this computer:
+
+- **Chat, notes, settings, ↑ history, the long-chat summary:** the browser's local storage.
+- **Downloaded models and Python:** the browser's cache storage.
+- **Dev-mode records** (only with `?dev=1`): the browser's IndexedDB.
+
+Nothing is sent to a server; there are no accounts and no analytics. Code run from answers has no network access.
+
+**Removing it:** **Clear chat** (top right, asks once) deletes the chat, sent-message history and summary. **Settings → Reset** also clears settings and notes. `/reset` deletes everything, including downloaded models. Clearing your browser's site data for this page does the same.
+
+---
+
+## Troubleshooting
+
+| Problem | Try |
+|---|---|
+| "WebGPU unavailable" | Use recent Chrome, Edge, or Safari 26+; check `chrome://gpu` shows WebGPU as hardware accelerated |
+| Load fails or the tab crashes | Pick a smaller model, or lower the context window in Settings |
+| Long pause before the first word | Normal for long chats and with Think on; turn Think off for quick questions, or use Clear chat |
+| Code says "Not run: Python didn't load" | Reload the page. Running the app yourself? Run `npm install` (Python comes with the app's packages) |
+| An answer repeats the previous one | The app detects this and asks again without the chat history ("asked again" in the facts) |
+| Answers are wrong | Small models make mistakes; the checks catch some arithmetic and code errors, not facts. Verify important facts |
+
+---
+
+## For developers: dev mode
+
+Add `?dev=1` to the address. A strip at the top shows the GPU, live model-load timing by phase, and totals; click it for the table of recorded loads (exportable as CSV) and style-check results with ✓/✗ labels. `?dev=0` turns it off. See [the architecture overview](ARCHITECTURE.md) for how the code is organized.

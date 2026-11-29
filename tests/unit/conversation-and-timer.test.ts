@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { ANSWER_REMINDER, DEFAULT_SETTINGS, PREVIOUS_DEFAULT_PROMPTS, SHIP_COMPUTER_PROMPT } from "../../src/config";
 import { buildMessages, lastAnsweredTurn, samplingParams } from "../../src/conversation";
-import { LoadTimer } from "../../src/dev/loadTimer";
+import { LoadTimer } from "../../src/dev/loads";
 import { migrateSettings } from "../../src/storage";
 import type { ChatEntry } from "../../src/types";
 
@@ -144,7 +144,7 @@ describe("migrateSettings", () =>
     for (const old of [SHIP_COMPUTER_PROMPT, ...PREVIOUS_DEFAULT_PROMPTS])
     {
       expect(migrateSettings({ systemPrompt: old, styleCheck: "model", styleCanned: true })).toMatchObject({
-        systemPrompt: "", styleCheck: "off", styleCanned: false, settingsVersion: 2,
+        systemPrompt: "", styleCheck: "off", styleCanned: false, settingsVersion: 3,
       });
     }
   });
@@ -152,7 +152,7 @@ describe("migrateSettings", () =>
   it("v2: an edited prompt and its style settings are kept as they are", () =>
   {
     expect(migrateSettings({ systemPrompt: "My own prompt.", styleCheck: "model", styleCanned: true })).toMatchObject({
-      systemPrompt: "My own prompt.", styleCheck: "model", styleCanned: true, settingsVersion: 2,
+      systemPrompt: "My own prompt.", styleCheck: "model", styleCanned: true, settingsVersion: 3,
     });
   });
 
@@ -160,7 +160,7 @@ describe("migrateSettings", () =>
   {
     const chosen = { systemPrompt: SHIP_COMPUTER_PROMPT, styleCheck: "model", styleCanned: true, settingsVersion: 2 };
 
-    expect(migrateSettings(chosen)).toMatchObject(chosen);
+    expect(migrateSettings(chosen)).toMatchObject({ ...chosen, settingsVersion: 3 });
   });
 
   it("the ship's-computer prompt asks for brief narration and shows a code example", () =>

@@ -1,14 +1,18 @@
-// Generates a reply and enforces the ship's-computer style:
-//   answer → check (model or word rules) → if it fails, the model rewrites it (up to MAX_STYLE_FIXES tries).
-// Before that, the repeat guard: an answer that copies the previous one onto a new question is
-// generated again without the chat history (see repeat.ts).
-// Failing gracefully: if no rewrite passes, or the check itself breaks, the original answer is kept.
+/**
+ * Generates a reply and enforces the ship's-computer style:
+ * answer → check (model or word rules) → if it fails, the model rewrites it (up to MAX_STYLE_FIXES tries).
+ * Before that, the repeat guard: an answer that copies the previous one onto a new question is
+ * generated again without the chat history. The repeat check and the style rules are at the end of this file.
+ * Failing gracefully: if no rewrite passes, or the check itself breaks, the original answer is kept.
+ *
+ * @module
+ */
 import { MAX_STYLE_FIXES } from "./config";
 import type { Generation } from "./engine";
-import { isRepeat, type PreviousTurn } from "./repeat";
-import { findStyleIssues, protectCode, restoreCode } from "./style";
+import { CODE_SPANS } from "./markdown";
 import type { ChatMessage, StyleCheckMode, Tone } from "./types";
 
+/** How the reply pipeline should run: style check mode, fixes on/off, repeat guard, Stop. */
 export interface StyleOptions
 {
   check: StyleCheckMode;
@@ -19,6 +23,7 @@ export interface StyleOptions
   stopped?: () => boolean;
 }
 
+/** What the repeat guard needs: the question, the previous exchange, and the request without history. */
 export interface RepeatGuard
 {
   question: string;
@@ -37,6 +42,7 @@ export interface StyleModel
   complete: (messages: ChatMessage[], options: { maxTokens: number; temperature: number }) => Promise<string>;
 }
 
+/** The style check's verdict. */
 export type Verdict = "pass" | "fail" | "unsure";
 
 /** One step of the check, with timing, for the tooltip and the dev-mode log. */
@@ -48,6 +54,7 @@ export type StyleStep =
 /** How the check ended. */
 export type StyleOutcome = "pass" | "fixed" | "not-fixed" | "fix-off" | "unsure" | "error" | "unchecked";
 
+/** The pipeline's result: the answer to show, its outcome and tag, and every step taken. */
 export interface StyledReply
 {
   text: string;
@@ -66,6 +73,10 @@ export interface StyledReply
 /** On retries the request includes the failed attempt; a little randomness helps the model try something new. */
 const RETRY_TEMPERATURE = 0.4;
 
+/**
+ * Answers, then runs the reply pipeline: repeat guard, style check, and up to two model fixes.
+ * Fails gracefully: if the check or a fix fails, the original answer is kept and labeled.
+ */
 export async function generateStyledReply(
   messages: ChatMessage[],
   model: StyleModel,
@@ -297,4 +308,140 @@ export function missingNumber(before: string, after: string): string | null
   const kept = new Set(numbers(after));
 
   return numbers(before).find((n) => !kept.has(n)) ?? null;
+}
+
+// ---------- Repeat guard ----------
+
+/** Answers at least this similar to the previous one count as a repeat. */
+export const REPEAT_SIMILARITY = 0.9;
+
+/** Short replies ("Acknowledged.") legitimately repeat, so they are never flagged. */
+export const MIN_REPEAT_LENGTH = 80;
+
+/** The last question and answer, to compare a new answer against. */
+export interface PreviousTurn
+{
+  question: string;
+  answer: string;
+}
+
+/**
+ * True when `answer` is nearly the same as the previous answer, but the question changed.
+ * Asking the exact same question twice is allowed to get the same answer.
+ */
+export function isRepeat(question: string, answer: string, previous: PreviousTurn | null): boolean
+{
+  if (!previous) return false;
+  if (answer.length < MIN_REPEAT_LENGTH) return false;
+  if (normalize(question) === normalize(previous.question)) return false;
+
+  return similarity(answer, previous.answer) >= REPEAT_SIMILARITY;
+}
+
+/** Word-pair (bigram) overlap from 0 (nothing shared) to 1 (same text), ignoring case, spacing and punctuation. */
+export function similarity(a: string, b: string): number
+{
+  const pairsA = wordPairs(a);
+  const pairsB = wordPairs(b);
+
+  if (pairsA.size === 0 && pairsB.size === 0) return 1;
+
+  let shared = 0;
+
+  for (const pair of pairsA)
+  {
+    if (pairsB.has(pair)) shared++;
+  }
+
+  return (2 * shared) / (pairsA.size + pairsB.size);
+}
+
+function normalize(text: string): string
+{
+  return text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+}
+
+function wordPairs(text: string): Set<string>
+{
+  const words = normalize(text).split(" ").filter(Boolean);
+  const pairs = new Set<string>();
+
+  for (let i = 0; i < words.length - 1; i++)
+  {
+    pairs.add(`${words[i]} ${words[i + 1]}`);
+  }
+
+  if (words.length === 1) pairs.add(words[0]);
+
+  return pairs;
+}
+
+// ---------- Style rules (ship's-computer voice) ----------
+
+const RELATIONSHIP_QUESTION =
+  /\b(do you (like|love|hate|miss)|are you (my )?(friend|alive|real|conscious|happy|sad|lonely)|how are you|how do you feel|do you have feelings|will you be my|i love you|be my friend)\b/i;
+
+export const CANNED_RELATIONSHIP_REPLY =
+  "This system is a software tool and does not have feelings or relationships. Queries on any subject may be entered.";
+
+// A capital "I" only: a lowercase "i" is almost always code (a loop variable) or a typo, not the model speaking.
+const FIRST_PERSON_I = /\bI\b/; // also catches I'm, I've, I'll, I'd
+const FIRST_PERSON_WORD = /\b(me|my|mine|myself)\b/i;
+
+const EMOTIONAL_PHRASE =
+  /\b(happy to help|glad to|i feel|i love|i hope|i'm excited|excited to|delighted|great question|good question|my pleasure|i'm sorry|sorry to hear|feel free)\b/i;
+
+/** Questions that invite a relationship ("how are you?") get a fixed reply instead of a model call. */
+export function isRelationshipQuestion(text: string): boolean
+{
+  return RELATIONSHIP_QUESTION.test(text);
+}
+
+/** Returns a plain description of each rule the text breaks; empty means it passes. Code is ignored. */
+export function findStyleIssues(text: string): string[]
+{
+  const prose = text.replace(CODE_SPANS, " ");
+  const issues: string[] = [];
+  const firstPerson = prose.match(FIRST_PERSON_I) ?? prose.match(FIRST_PERSON_WORD);
+
+  if (firstPerson) issues.push(`first-person word "${firstPerson[0]}"`);
+
+  const emotional = prose.match(EMOTIONAL_PHRASE);
+
+  if (emotional) issues.push(`emotional phrase "${emotional[0]}"`);
+
+  return issues;
+}
+
+/**
+ * Swaps each code block for a numbered placeholder ([[CODE_1]], …) so the model can rewrite the
+ * prose around it without being able to change the code.
+ */
+export function protectCode(text: string): { prose: string; blocks: string[] }
+{
+  const blocks: string[] = [];
+  const prose = text.replace(CODE_SPANS, (block) =>
+  {
+    blocks.push(block);
+
+    return `[[CODE_${blocks.length}]]`;
+  });
+
+  return { prose, blocks };
+}
+
+/** Puts the code back. Returns null if the rewrite lost or duplicated any placeholder. */
+export function restoreCode(prose: string, blocks: readonly string[]): string | null
+{
+  let out = prose;
+
+  for (let i = 0; i < blocks.length; i++)
+  {
+    const placeholder = `[[CODE_${i + 1}]]`;
+
+    if (out.split(placeholder).length !== 2) return null;
+    out = out.replace(placeholder, () => blocks[i]);
+  }
+
+  return /\[\[CODE_\d+\]\]/.test(out) ? null : out;
 }

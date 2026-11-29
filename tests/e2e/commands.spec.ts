@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { QWEN_F16, lastMessage, messages, send, setup, status } from "./helpers";
+import { QWEN_F16, lastMessage, messages, modelReady, send, setup, status } from "./helpers";
 
 test("command menu: filter, complete, and run", async ({ page }) =>
 {
@@ -63,4 +63,53 @@ test("/reset needs confirmation, can be cancelled, and wipes everything", async 
   await page.waitForEvent("load");
   await expect(messages(page)).toHaveCount(0);
   await expect(status(page)).toContainText("Model online", { timeout: 10_000 });
+});
+
+test("Clear chat asks once, then deletes the chat and the ↑ history but keeps notes", async ({ page }) =>
+{
+  await setup(page, { replies: ["Photosynthesis makes sugar from light."] });
+  await page.goto("/");
+  await modelReady(page);
+  await send(page, "/remember Prefers short answers");
+  await send(page, "How do plants make food?");
+  await expect(lastMessage(page)).toContainText("Photosynthesis");
+
+  // First click only asks.
+  const clear = page.locator("#clearChatButton");
+
+  await clear.click();
+  await expect(clear).toHaveText("Confirm clear");
+  await expect(page.locator("#log")).toContainText("Photosynthesis");
+
+  // Second click clears.
+  await clear.click();
+  await expect(clear).toHaveText("Clear chat");
+  await expect(page.locator("#log")).not.toContainText("Photosynthesis");
+  await expect(page.locator("#status")).toHaveText("Chat cleared.");
+
+  // ↑ no longer brings back what was sent.
+  await page.locator("#input").press("ArrowUp");
+  await expect(page.locator("#input")).toHaveValue("");
+
+  // Still cleared after a reload; notes are kept.
+  await page.reload();
+  await modelReady(page);
+  await expect(page.locator("#log")).not.toContainText("Photosynthesis");
+  await send(page, "/notes");
+  await expect(lastMessage(page)).toContainText("Prefers short answers");
+});
+
+test("Clear chat stops asking after a few seconds without a second click", async ({ page }) =>
+{
+  await page.clock.install();
+  await setup(page, {});
+  await page.goto("/");
+  await modelReady(page);
+
+  const clear = page.locator("#clearChatButton");
+
+  await clear.click();
+  await expect(clear).toHaveText("Confirm clear");
+  await page.clock.runFor(4500);
+  await expect(clear).toHaveText("Clear chat");
 });

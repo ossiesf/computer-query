@@ -1,6 +1,11 @@
-// Builds what is sent to the model. Pure functions.
+/**
+ * Builds what is sent to the model. Pure functions.
+ *
+ * @module
+ */
+import { messageForModel } from "./attachments";
 import { ANSWER_REMINDER, SHIP_COMPUTER_PROMPT } from "./config";
-import type { PreviousTurn } from "./repeat";
+import type { PreviousTurn } from "./respond";
 import type { ChatEntry, ChatMessage, Settings } from "./types";
 
 /** The system prompt, with stored notes appended when enabled. */
@@ -33,17 +38,23 @@ export function buildMessages(
       (entry.role === "user" && !entry.unanswered) || entry.role === "assistant",
   );
   const recent = settings.historyTurns > 0 ? turns.slice(-settings.historyTurns * 2) : [];
-  // The reminder goes with the ship's-computer prompt only, so a custom prompt is never overridden.
-  const withReminder = settings.systemPrompt === SHIP_COMPUTER_PROMPT ? `${question}\n\n${ANSWER_REMINDER}` : question;
+  const withReminder = questionForModel(settings, question);
 
   // An empty system prompt is left out entirely, not sent as a blank message.
   const system = buildSystemPrompt(settings, notes);
 
   return [
     ...(system ? [{ role: "system" as const, content: system }] : []),
-    ...recent.map(({ role, content }) => ({ role, content })),
+    ...recent.map((entry) => ({ role: entry.role, content: entry.role === "user" ? messageForModel(entry.content, entry.attachments) : entry.content })),
     { role: "user", content: withReminder },
   ];
+}
+
+/** The new question as sent: with the format reminder when the ship's-computer prompt is on. */
+export function questionForModel(settings: Settings, question: string): string
+{
+  // The reminder goes with the ship's-computer prompt only, so a custom prompt is never overridden.
+  return settings.systemPrompt === SHIP_COMPUTER_PROMPT ? `${question}\n\n${ANSWER_REMINDER}` : question;
 }
 
 /** The last question that got an answer, with that answer; null if there is none. Used by the repeat guard. */
@@ -63,6 +74,7 @@ export function lastAnsweredTurn(history: readonly ChatEntry[]): PreviousTurn | 
   return null;
 }
 
+/** The sampling settings in the form WebLLM's API takes. */
 export interface SamplingParams
 {
   temperature: number;
@@ -73,6 +85,7 @@ export interface SamplingParams
   seed?: number;
 }
 
+/** Sampling settings for a request; the seed is only sent when it's a whole number. */
 export function samplingParams(settings: Settings): SamplingParams
 {
   const params: SamplingParams = {

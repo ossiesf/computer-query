@@ -1,0 +1,119 @@
+import { expect, test, type Page } from "@playwright/test";
+import { fact, lastMessage, modelReady, send, setup } from "./helpers";
+
+// These run real Python (Pyodide) in the browser; the model is the test model.
+test.setTimeout(90_000);
+
+/** The messages of the last streamed request (the fix request, when there was one). */
+async function lastStreamedRequest(page: Page): Promise<{ role: string; content: string }[]>
+{
+  return page.evaluate(() =>
+  {
+    const reqs = (window as unknown as { __fakeLLMRequests: { stream?: boolean; messages: { role: string; content: string }[] }[] }).__fakeLLMRequests;
+
+    return reqs.filter((r) => r.stream === true).at(-1)!.messages;
+  });
+}
+
+test("Python in an answer is run, its output shown under the code, and ▶ Run runs it again", async ({ page }) =>
+{
+  await setup(page, { settings: {}, replies: ["A loop:\n```python\nfor i in range(3):\n    print(i * 10)\n```\nIt prints multiples of 10."] });
+  await page.goto("/");
+  await modelReady(page);
+  await send(page, "Show a loop");
+
+  const reply = lastMessage(page);
+  const output = reply.locator(".code-output");
+
+  await expect(output.locator(".code-output-head")).toContainText("Output ✓ ran", { timeout: 60_000 });
+  await expect(output.locator("pre")).toHaveText("0\n10\n20");
+  await expect(fact(reply, "Code")).toHaveText("ran ✓ (1 block)");
+
+  await reply.getByRole("button", { name: "▶ Run" }).click();
+  await expect(reply.getByRole("button", { name: "▶ Run" })).toBeEnabled();
+  await expect(reply.locator(".code-output pre")).toHaveText("0\n10\n20");
+});
+
+test("when Python can't load, the code shows as not run, not crashed, and the model isn't asked to fix it", async ({ page }) =>
+{
+  // The real failure: `npm install` not run, so /pyodide/pyodide.mjs is missing (2026-11-29).
+  await page.route("**/pyodide/**", (route) => route.fulfill({ status: 404, body: "missing" }));
+  await setup(page, { settings: {}, replies: ["Sure!\n```python\nprint(\"Hello, World!\")\n```"] });
+  await page.goto("/");
+  await modelReady(page);
+  await send(page, "Write hello world in Python");
+
+  const reply = lastMessage(page);
+  const head = reply.locator(".code-output-head");
+
+  await expect(head).toContainText("Not run: Python didn't load", { timeout: 60_000 });
+  await expect(reply).not.toContainText("Crashed");
+  await expect(reply).not.toContainText("first attempt");
+
+  await reply.getByRole("button", { name: "▶ Run" }).click();
+  await expect(reply.getByRole("button", { name: "▶ Run" })).toBeEnabled();
+  await expect(head).toContainText("Not run: Python didn't load");
+});
+
+test("code that crashes goes back to the model with the error; the fixed answer replaces it, first attempt kept", async ({ page }) =>
+{
+  const broken = "Here:\n```python\ntotal = 0\nfor n in range(4):\n    total += n\nprint(totl)\n```";
+  const fixed = "Here:\n```python\ntotal = 0\nfor n in range(4):\n    total += n\nprint(total)\n```";
+
+  await setup(page, { settings: {}, replies: [broken, fixed] });
+  await page.goto("/");
+  await modelReady(page);
+  await send(page, "Sum 0 to 3");
+
+  const reply = lastMessage(page);
+
+  await expect(fact(reply, "Code")).toHaveText("crashed, fixed after 1 try (1 block ran)", { timeout: 60_000 });
+  await expect(reply.locator(".body .code-output pre")).toHaveText("6");
+  await expect(reply.locator(".body")).toContainText("print(total)");
+
+  // The model was shown its code and the real error.
+  const fixRequest = await lastStreamedRequest(page);
+
+  expect(fixRequest.at(-2)).toEqual({ role: "assistant", content: broken });
+  expect(fixRequest.at(-1)!.content).toContain("NameError: name 'totl' is not defined");
+
+  // The broken version is still available.
+  await reply.locator(".first-attempt summary").click();
+  await expect(reply.locator(".first-attempt-reason")).toHaveText("Its code crashed: NameError: name 'totl' is not defined. Did you mean: 'total'?");
+  await expect(reply.locator(".first-attempt-body")).toContainText("print(totl)");
+  await expect(reply.locator(".facts-panel summary")).toContainText("code fixed");
+});
+
+test("wrong arithmetic is corrected by the model with the calculator's numbers, and the correction is shown", async ({ page }) =>
+{
+  await setup(page, { settings: {}, replies: ["17 × 23 = 381, so the total is 381.", "17 × 23 = 391, so the total is 391."] });
+  await page.goto("/");
+  await modelReady(page);
+  await send(page, "What is 17 times 23?");
+
+  const reply = lastMessage(page);
+
+  await expect(reply.locator(".check-line")).toHaveText("⚠ Corrected: 17 × 23 is 391, not 381 (calculator).");
+  await expect(reply.locator(".body")).toHaveText("17 × 23 = 391, so the total is 391.");
+  await expect(fact(reply, "Math")).toHaveText("1 corrected (calculator)");
+  expect((await lastStreamedRequest(page)).at(-1)!.content).toContain("- 17 × 23 = 391 (your answer says 381)");
+});
+
+test("correct arithmetic gets a quiet check mark; both checks can be turned off", async ({ page }) =>
+{
+  await setup(page, { settings: { checkMath: false, runPython: false }, replies: ["2 + 2 = 5\n```python\nprint(1)\n```", "6 × 7 = 42."] });
+  await page.goto("/");
+  await modelReady(page);
+
+  // Off: nothing is checked or run, and there's no ▶ Run button.
+  await send(page, "Add");
+  await expect(fact(lastMessage(page), "Model")).toHaveCount(1);
+  await expect(lastMessage(page).locator(".check-line, .code-output, .run-btn")).toHaveCount(0);
+
+  // On: a correct calculation gets a check mark.
+  await page.locator("#settingsButton").click();
+  await page.locator("#checkMath").check();
+  await page.keyboard.press("Escape");
+  await send(page, "Multiply");
+  await expect(lastMessage(page).locator(".check-line")).toHaveText("✓ Math checked: 1 calculation matches a calculator.");
+});

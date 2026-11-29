@@ -1,10 +1,16 @@
-// Turns a model's markdown answer into plain data (blocks and inline pieces) for the UI to build
-// with DOM nodes. Parsing is done by `marked`'s lexer, which follows CommonMark/GFM: fences only
-// count on their own line, so a stray ``` in a sentence can't split code blocks.
-// Pure: returns data, never HTML. Model text is never injected as HTML (raw HTML in an answer is
-// kept as visible text).
+/**
+ * Turns a model's markdown answer into plain data (blocks and inline pieces) for the UI to build
+ * with DOM nodes. Parsing is done by `marked`'s lexer, which follows CommonMark/GFM: fences only
+ * count on their own line, so a stray ``` in a sentence can't split code blocks.
+ * Also splits Qwen3's <think> reasoning from the answer, and finds code spans for the style rules.
+ * Pure: returns data, never HTML. Model text is never injected as HTML (raw HTML in an answer is
+ * kept as visible text).
+ *
+ * @module
+ */
 import { marked, type Token, type Tokens } from "marked";
 
+/** A piece of text inside a block: plain, code, bold/italic/strike, a link, or a line break. */
 export type Inline =
   | { kind: "text"; text: string }
   | { kind: "code"; text: string }
@@ -12,6 +18,7 @@ export type Inline =
   | { kind: "link"; href: string; children: Inline[] }
   | { kind: "break" };
 
+/** A block of an answer: paragraph, heading, code, list, quote, table, or rule. */
 export type Block =
   | { kind: "paragraph"; inline: Inline[] }
   | { kind: "heading"; level: number; inline: Inline[] }
@@ -22,6 +29,7 @@ export type Block =
   | { kind: "table"; header: Inline[][]; rows: Inline[][][] }
   | { kind: "rule" };
 
+/** Parses an answer into blocks. Safe for partial (streaming) text. */
 export function parseMarkdown(text: string): Block[]
 {
   const tokens = marked.lexer(protectMathStars(text), { gfm: true, breaks: true });
@@ -223,4 +231,59 @@ function protectMathStars(text: string): string
         .join("");
     })
     .join("\n");
+}
+
+// ---------- Reasoning blocks ----------
+
+/** A reasoning model's output split into its reasoning and its answer. */
+export interface ThinkingSplit
+{
+  reasoning: string;
+  answer: string;
+  /** False while the model is still inside the <think> block. */
+  reasoningDone: boolean;
+}
+
+/**
+ * Qwen3 writes "<think>…</think>" before its answer. Works on partial (streaming) text too.
+ * Text with no <think> block is all answer.
+ */
+export function splitThinking(text: string): ThinkingSplit
+{
+  const start = text.indexOf("<think>");
+
+  if (start === -1) return { reasoning: "", answer: text.trim(), reasoningDone: true };
+
+  const afterOpen = start + "<think>".length;
+  const end = text.indexOf("</think>", afterOpen);
+
+  if (end === -1) return { reasoning: text.slice(afterOpen).trim(), answer: "", reasoningDone: false };
+
+  return {
+    reasoning: text.slice(afterOpen, end).trim(),
+    answer: (text.slice(0, start) + text.slice(end + "</think>".length)).trim(),
+    reasoningDone: true,
+  };
+}
+
+/** Number of words, for "Thinking… (N words)". */
+export function wordCount(text: string): number
+{
+  return text.split(/\s+/).filter(Boolean).length;
+}
+
+// ---------- Code spans ----------
+
+/** Fenced code blocks (including one still being written) and `inline code`. The style rules never apply to code. */
+export const CODE_SPANS = /```[\s\S]*?(?:```|$)|`[^`\n]*`/g;
+
+/**
+ * Drops code blocks with nothing in them (small models sometimes emit an empty one after reasoning).
+ * Blocks are matched in order, fence to fence, so the gap between two real blocks is never mistaken for one.
+ */
+export function removeEmptyCodeBlocks(text: string): string
+{
+  const cleaned = text.replace(CODE_SPANS, (block) => (/^```[\w+-]*\s*```$/.test(block.trim()) ? "" : block));
+
+  return cleaned === text ? text : cleaned.replace(/\n{3,}/g, "\n\n").trim();
 }

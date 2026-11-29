@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { lastMessage, modelReady, pickModel, send, setup, status } from "./helpers";
+import { fact, lastMessage, modelReady, pickModel, send, setup, status } from "./helpers";
 
 test("settings open as a modal and close with Esc, the backdrop, or the button", async ({ page }) =>
 {
@@ -41,7 +41,9 @@ test("settings persist across reloads", async ({ page }) =>
 
 test("dev mode records load timings and shows them live", async ({ page }) =>
 {
-  await setup(page, { phaseMs: 50 });
+  // Phases long enough that the live "loading…" line is still on screen when checked, even when
+  // the machine is busy running other tests in parallel (50 ms phases made this flaky).
+  await setup(page, { phaseMs: 400 });
   await page.goto("/?dev=1");
 
   const strip = page.locator("#devStrip");
@@ -89,10 +91,10 @@ test("changing precision or context window reloads the model", async ({ page }) 
 {
   await setup(page);
   await page.goto("/");
-  await modelReady(page, "Qwen2.5-1.5B-Instruct (f16) · context 4096");
+  await modelReady(page, "Qwen2.5-1.5B-Instruct (f16) · context 16,384 tokens");
   await page.locator("#settingsButton").click();
   await page.locator("#contextWindow").selectOption("2048");
-  await modelReady(page, "Qwen2.5-1.5B-Instruct (f16) · context 2048");
+  await modelReady(page, "Qwen2.5-1.5B-Instruct (f16) · context 2,048 tokens");
   await page.locator("#precision").selectOption("f32");
   await modelReady(page, "Qwen2.5-1.5B-Instruct (f32)");
 });
@@ -104,9 +106,9 @@ test("dev mode records style checks, and ✓/✗ labels measure the check", asyn
   await modelReady(page);
 
   await send(page, "What do plants make?");
-  await expect(lastMessage(page)).toContainText("style: fixed by the model");
+  await expect(fact(lastMessage(page), "Style")).toHaveText("fixed by the model");
   await send(page, "Is water wet?");
-  await expect(lastMessage(page)).toContainText("style: ok");
+  await expect(fact(lastMessage(page), "Style")).toHaveText("ok");
 
   const strip = page.locator("#devStrip");
 
@@ -137,6 +139,6 @@ test("outside dev mode there are no label buttons", async ({ page }) =>
   await page.goto("/");
   await modelReady(page);
   await send(page, "What is photosynthesis?");
-  await expect(lastMessage(page)).toContainText("style: ok");
+  await expect(fact(lastMessage(page), "Style")).toHaveText("ok");
   await expect(page.locator(".label-row")).toHaveCount(0);
 });

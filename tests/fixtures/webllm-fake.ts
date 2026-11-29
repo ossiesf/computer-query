@@ -15,6 +15,8 @@ interface FakeControls
   verdicts?: string[];
   /** Replies to style-fix (rewrite) requests, in order. Default: the text to rewrite, unchanged. */
   rewrites?: string[];
+  /** Replies to chat-summary requests, in order. Default: "Summary of the earlier chat." */
+  summaries?: string[];
   /** Milliseconds before the first word of an answer arrives (the model "thinking" silently). */
   firstTokenMs?: number;
   /** Milliseconds between words, to test what happens while an answer is still streaming. */
@@ -114,14 +116,17 @@ export async function CreateMLCEngine(id: string, config: { initProgressCallback
         {
           (window.__fakeLLMRequests ??= []).push(request);
 
-          // Short non-streaming requests: the style check (judge) and the style fix (rewrite).
+          // Short non-streaming requests: the style check (judge), the style fix (rewrite), and the chat summary.
           if (request.stream === false)
           {
             const isJudge = request.messages[0].content.includes("PASS or FAIL");
+            const isSummary = request.messages[0].content.startsWith("You maintain a short running summary");
             const lastInput = request.messages.at(-1)?.content ?? "";
-            const content = isJudge
-              ? (controls().verdicts?.shift() ?? "PASS")
-              : (controls().rewrites?.shift() ?? lastInput.match(/<<<\n([\s\S]*)\n>>>/)?.[1] ?? lastInput);
+            const content = isSummary
+              ? (controls().summaries?.shift() ?? "Summary of the earlier chat.")
+              : isJudge
+                ? (controls().verdicts?.shift() ?? "PASS")
+                : (controls().rewrites?.shift() ?? lastInput.match(/<<<\n([\s\S]*)\n>>>/)?.[1] ?? lastInput);
 
             return { choices: [{ message: { content } }] };
           }

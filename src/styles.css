@@ -41,6 +41,7 @@ h2 { font-size: 13px; letter-spacing: 0.08em; color: var(--accent); margin: 18px
 .label-btn[aria-pressed="true"] { background: var(--warn); color: var(--bg); border-color: var(--warn); }
 progress { width: 100%; height: 6px; }
 .notice { font-size: 12px; color: var(--muted); text-align: center; }
+.notice span { display: block; }
 
 /* ---------- Chat log ---------- */
 #log { flex: 1; display: flex; flex-direction: column; gap: 10px; overflow-y: auto; padding-right: 4px; }
@@ -57,15 +58,22 @@ details pre { white-space: pre-wrap; background: var(--panel-2); padding: 8px; b
 .alts { margin-top: 6px; font-size: 12px; color: var(--muted); min-height: 1em; }
 
 /* ---------- Composer + command menu ---------- */
-/* Row 1: input, Think, Send. Row 2: the notice, under the input only, so it centers on the input. */
+/* Row 1: pasted attachments (when any). Row 2: input, Think, Send. Row 3: the notice, under the input only, so it centers on the input. */
 #composer { display: grid; grid-template-columns: 1fr auto auto; column-gap: 8px; row-gap: 6px; position: relative; }
-#input { grid-column: 1; grid-row: 1; min-height: 44px; }
-#composer .notice { grid-column: 1; grid-row: 2; }
+#attachments { grid-column: 1 / -1; grid-row: 1; }
+#input { grid-column: 1; grid-row: 2; min-height: 44px; }
+#thinkButton { grid-column: 2; grid-row: 2; }
+#sendButton { grid-column: 3; grid-row: 2; }
+#composer .notice { grid-column: 1; grid-row: 3; }
 .think { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; color: var(--muted); }
 .think-state { font-size: 11px; line-height: 1; opacity: 0.8; }
 .think[aria-pressed="true"] { color: var(--bg); background: var(--accent); border-color: var(--accent); }
-details.reasoning summary { cursor: pointer; }
-details.reasoning pre { color: var(--muted); }
+/* The model's reasoning: its own muted, smaller area above the answer. */
+details.reasoning { margin-bottom: 10px; border-left: 2px solid var(--line); padding-left: 10px; }
+details.reasoning summary { cursor: pointer; font-size: 12px; color: var(--muted); }
+details.reasoning.live summary { color: var(--accent); }
+.reasoning-body { margin-top: 6px; max-height: 260px; overflow-y: auto; font-size: 13px; color: var(--muted); font-style: italic; }
+.reasoning-body .code-block, .reasoning-body .inline-code { font-style: normal; }
 #cmdMenu { position: absolute; bottom: 100%; left: 0; right: 0; margin: 0 0 6px; padding: 4px; list-style: none; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; max-height: 240px; overflow-y: auto; z-index: 5; box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.4); }
 #cmdMenu li { display: flex; gap: 12px; align-items: baseline; padding: 6px 8px; border-radius: 4px; cursor: pointer; }
 #cmdMenu li[aria-selected="true"] { background: var(--user-bubble); }
@@ -114,6 +122,10 @@ dialog#settings::backdrop { background: rgba(4, 7, 10, 0.7); }
 .md > .md-heading:first-child { margin-top: 0; }
 .md ul, .md ol { margin: 0; padding-left: 1.6em; }
 .md li + li { margin-top: 3px; }
+/* List numbers and bullets in the accent color, so numbered lists read as clearly as headings. */
+.md li::marker { color: var(--accent); }
+.md ol > li::marker { font-weight: bold; }
+.reasoning-body li::marker { color: inherit; }
 .md li > p + * { margin-top: 4px; }
 .md blockquote { margin: 0; padding: 2px 10px; border-left: 3px solid var(--line); color: var(--muted); }
 .md hr { border: 0; border-top: 1px solid var(--line); margin: 12px 0; }
@@ -147,3 +159,60 @@ dialog#settings::backdrop { background: rgba(4, 7, 10, 0.7); }
 .stop-btn { display: inline-flex; align-items: center; gap: 5px; font-size: 11px; padding: 1px 8px; }
 .stop-btn::before { content: ""; width: 7px; height: 7px; background: currentColor; border-radius: 1px; }
 .stop-btn:disabled::before { opacity: 0.5; }
+
+/* A button waiting for a second click to confirm (e.g. "Confirm clear"). */
+button.confirming { border-color: #c96a4a; color: #f0a58b; }
+
+/* ---------- Pasted attachments (above the input, and on sent questions) ---------- */
+.attachments { display: flex; flex-wrap: wrap; gap: 6px; align-items: flex-start; }
+.attachments[hidden] { display: none; }
+.msg.user .attachments { margin-top: 6px; justify-content: flex-end; }
+.att-item { display: flex; align-items: center; gap: 4px; }
+.att-chip { border: 1px solid var(--line); border-radius: 6px; background: var(--code-bg); max-width: min(560px, 100%); }
+.att-chip summary { display: flex; align-items: center; gap: 6px; padding: 4px 8px; cursor: pointer; font-size: 12px; list-style: none; }
+.att-chip summary::-webkit-details-marker { display: none; }
+.att-icon { width: 15px; height: 15px; fill: none; stroke: var(--accent); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+.att-name { color: var(--text); }
+.att-size { color: var(--muted); }
+.att-preview { margin: 0; padding: 8px 10px; border-top: 1px solid var(--line); max-height: 220px; overflow: auto; font-size: 12px; white-space: pre-wrap; color: var(--muted); }
+.att-remove { padding: 2px 8px; font-size: 14px; line-height: 1.2; }
+.att-warning { flex-basis: 100%; margin: 0; font-size: 12px; color: #f0a58b; }
+
+/* ---------- Facts under a reply: a small two-column table ---------- */
+.reply-meta { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.facts-panel { flex: 1; min-width: 0; }
+.facts-panel summary { cursor: pointer; font-size: 11px; color: var(--muted); }
+/* Two label/value pairs per row; long values (Context) take the whole row. */
+.facts { display: grid; grid-template-columns: max-content 1fr max-content 1fr; column-gap: 14px; row-gap: 1px; margin: 6px 0 0; font-size: 11px; line-height: 1.45; }
+.fact[data-fact="Context"] dt { grid-column: 1; }
+.fact[data-fact="Context"] dd { grid-column: 2 / -1; }
+.fact { display: contents; }
+.facts dt { color: var(--muted); opacity: 0.75; }
+.facts dd { margin: 0; color: var(--muted); }
+.facts dd[title] { cursor: help; text-decoration: underline dotted; text-underline-offset: 2px; }
+
+/* ---------- Checking answers: code output, math line, first attempt ---------- */
+.code-tools { display: inline-flex; align-items: center; gap: 6px; }
+.run-btn { font-size: 11px; padding: 1px 8px; }
+.code-output { border-top: 1px solid var(--line); background: var(--code-head); }
+.code-output-head { padding: 3px 10px; font-size: 11px; color: var(--muted); }
+.code-output.ok .code-output-head { color: #7fd1a8; }
+.code-output.error .code-output-head, .code-output.timeout .code-output-head { color: #f0a58b; }
+.code-output pre { margin: 0; padding: 4px 10px 8px; font-size: 12px; white-space: pre-wrap; max-height: 220px; overflow: auto; }
+.code-output pre.empty { color: var(--muted); font-style: italic; }
+.code-output.error pre { color: #f0a58b; }
+.check-line { margin-top: 8px; font-size: 12px; cursor: help; }
+.check-line.ok { color: #7fd1a8; }
+.check-line.warn { color: #f0a58b; }
+.first-attempt { margin-top: 6px; font-size: 12px; }
+.first-attempt summary { cursor: pointer; color: var(--muted); }
+.first-attempt-body { margin-top: 6px; padding: 6px 10px; border-left: 2px solid var(--line); opacity: 0.75; }
+.first-attempt-reason { margin: 0 0 6px; color: #f0a58b; font-style: normal; }
+
+/* ---------- Scrollbars: thin and themed everywhere (chat, code, reasoning, settings) ---------- */
+* { scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--line); border-radius: 8px; border: 2px solid transparent; background-clip: padding-box; }
+::-webkit-scrollbar-thumb:hover { background: var(--muted); background-clip: padding-box; }
+::-webkit-scrollbar-corner { background: transparent; }

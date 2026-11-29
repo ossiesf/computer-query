@@ -11,6 +11,7 @@
     <h1>COMPUTER QUERY<span class="dev-badge" id="devBadge" hidden>DEV</span></h1>
     <div class="btns">
       <select id="modelPicker" aria-label="Model" title="GB = GPU memory needed. ✓ = already downloaded to this device."></select>
+      <button id="clearChatButton" type="button" title="Delete this chat and your sent-message history (↑) from this device. Settings, notes and models are kept.">Clear chat</button>
       <button id="settingsButton" aria-haspopup="dialog" aria-expanded="false" aria-controls="settings">Settings</button>
     </div>
   </header>
@@ -23,6 +24,7 @@
 
   <form id="composer">
     <ul id="cmdMenu" role="listbox" aria-label="Commands" hidden></ul>
+    <div id="attachments" class="attachments" aria-label="Pasted text to send with your query" hidden></div>
     <textarea id="input" placeholder="Enter query…  (type / for commands)" aria-label="Query"
       role="combobox" aria-autocomplete="list" aria-controls="cmdMenu" aria-expanded="false"></textarea>
     <button id="thinkButton" type="button" class="think" aria-pressed="false">
@@ -30,7 +32,10 @@
       <span id="thinkState" class="think-state">off</span>
     </button>
     <button id="sendButton">Send</button>
-    <div class="notice">Preview. Models make mistakes, so verify important facts. All your data stays on your device.</div>
+    <div class="notice">
+      <span>Models make mistakes, so verify important facts.</span>
+      <span>All your data stays on your device.</span>
+    </div>
   </form>
 </main>
 
@@ -61,9 +66,10 @@
     <div class="row">
       <label for="contextWindow">Context window</label>
       <select id="contextWindow">
-        <option>1024</option><option>2048</option><option>4096</option><option>8192</option>
+        <option value="2048">2,048</option><option value="4096">4,096</option><option value="8192">8,192</option>
+        <option value="16384">16,384</option><option value="32768">32,768</option>
       </select>
-      <div class="help">The most tokens the model can see at once: system prompt + notes + history + reply. Larger uses more GPU memory. Changing it reloads the model.</div>
+      <div class="help">The most tokens the model can see at once: system prompt + notes + chat history + the reply. Larger remembers more of the chat but uses more GPU memory (about 0.1–0.15 GB per 1,000 tokens for Qwen3) and makes each answer start later. Capped at what the model supports (SmolLM2: 8,192) and at 4,096 on phones and low-memory devices. Changing it reloads the model.</div>
     </div>
     <label class="check"><input type="checkbox" id="autoLoad"><span>Load the model when the page opens<div class="help">The first time, this downloads the model (about 0.4–3.4 GB, depending on the model). After that it loads from this device in seconds. Turn off to load only when you pick a model.</div></span></label>
     <div class="btns">
@@ -104,6 +110,14 @@
     <div class="help">Instructions placed before every conversation. Edits apply to the next message.</div>
     <div class="btns" style="margin-top:6px"><button class="small" id="resetPrompt">Use ship's-computer prompt</button></div>
 
+    <h2>Checking answers</h2>
+    <label class="check"><input type="checkbox" id="runPython"><span>Run Python code in answers<div class="help">Python in an answer is run right in your browser (no internet access, stopped after 5 seconds), and its output is shown under the code. If it crashes, the model gets the error and fixes the answer once; the first version stays available. The first run downloads Python (about 10 MB, once).</div></span></label>
+    <label class="check"><input type="checkbox" id="checkMath"><span>Check math with a calculator<div class="help">Small AI models often get exact arithmetic wrong. Calculations written in an answer (like 17 × 23 = 391) are recomputed; if one is wrong, the model fixes the answer once and the correction is shown. Turn this off to see how often the model makes mistakes on its own.</div></span></label>
+
+    <h2>Long chats</h2>
+    <label class="check"><input type="checkbox" id="summarizeOlder"><span>Summarize older messages<div class="help">When the chat no longer fits in the context window, the model writes a short summary of the exchanges that fell out, and it's sent with each question. Costs one extra model call, only when something falls out. Clear chat deletes it.</div></span></label>
+    <label class="check"><input type="checkbox" id="recallOlder"><span>Bring back relevant older messages<div class="help">Before each question, older exchanges that share words with it are sent again in full (up to 2). No model call.</div></span></label>
+
     <h2>Notes (memory)</h2>
     <label class="check"><input type="checkbox" id="useNotes"><span>Include notes in the prompt<div class="help">The model has no memory of its own. "Remembering" means these notes are pasted into the system prompt on every request. Turn on "Show exact request" to see it.</div></span></label>
     <ol id="notes"></ol>
@@ -115,10 +129,10 @@
       <button class="small" id="exportData">Export JSON</button>
       <button class="small" id="importData">Import JSON</button>
       <input type="file" id="importFile" accept="application/json" hidden>
-      <button class="small" id="clearChat">Clear chat</button>
+      <button class="small" id="clearChat" type="button">Clear chat</button>
       <button class="small" id="resetData">Reset settings, notes, chat</button>
     </div>
-    <p class="help">Export/Import moves settings, notes, and chat between browsers. Reset keeps downloaded models; use /reset in the chat to delete those too.</p>
+    <p class="help">Export/Import moves settings, notes, and chat between browsers. Clear chat deletes the chat and your sent-message history (↑). Reset keeps downloaded models; use /reset in the chat to delete those too.</p>
 
     <section id="devSection" hidden>
       <h2>Dev: model load timings</h2>

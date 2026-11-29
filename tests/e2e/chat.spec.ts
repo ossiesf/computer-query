@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { QWEN_F16, lastMessage, messages, modelReady, pickModel, send, setup, status } from "./helpers";
+import { QWEN_F16, fact, lastMessage, messages, modelReady, pickModel, send, setup, status } from "./helpers";
 
 test("loads a model on open, even the first time, and answers a question", async ({ page }) =>
 {
@@ -11,8 +11,8 @@ test("loads a model on open, even the first time, and answers a question", async
   await send(page, "What is photosynthesis?");
 
   await expect(lastMessage(page)).toContainText("Photosynthesis: plants convert light into sugar.");
-  await expect(lastMessage(page)).toContainText("style: ok");
-  await expect(lastMessage(page)).toContainText("prompt 120 tok");
+  await expect(fact(lastMessage(page), "Style")).toHaveText("ok");
+  await expect(fact(lastMessage(page), "Prompt")).toHaveText("120 tokens");
 });
 
 test("the model fixes a reply that breaks the style rules", async ({ page }) =>
@@ -24,9 +24,9 @@ test("the model fixes a reply that breaks the style rules", async ({ page }) =>
 
   await expect(lastMessage(page).locator(".body")).toHaveText("Plants make sugar.");
 
-  const tag = lastMessage(page).locator(".meta span").first();
+  const tag = fact(lastMessage(page), "Style");
 
-  await expect(tag).toHaveText("style: fixed by the model");
+  await expect(tag).toHaveText("fixed by the model");
   await expect(tag).toHaveAttribute("title", /Model check: FAIL\.\nFix 1: model rewrote the answer\.\nModel check: PASS\./);
 });
 
@@ -38,7 +38,7 @@ test("if no fix passes, the original answer is kept and labeled", async ({ page 
   await send(page, "What do plants make?");
 
   await expect(lastMessage(page).locator(".body")).toHaveText("I think plants make sugar.");
-  await expect(lastMessage(page)).toContainText("style: may not match (couldn't fix)");
+  await expect(fact(lastMessage(page), "Style")).toHaveText("may not match (couldn't fix)");
 });
 
 test("answers relationship questions without calling the model", async ({ page }) =>
@@ -133,11 +133,11 @@ test("an answer that copies the previous one is answered again without the chat 
   await modelReady(page);
 
   await send(page, "Show for loops in Python.");
-  await expect(lastMessage(page)).toContainText("style: ok");
+  await expect(fact(lastMessage(page), "Style")).toHaveText("ok");
 
   await send(page, "I need to lose weight but I'm not sure where to start");
   await expect(lastMessage(page)).toContainText("Weight loss: a sustained calorie deficit");
-  await expect(lastMessage(page)).toContainText("answered again (repeat)");
+  await expect(fact(lastMessage(page), "Repeat")).toHaveText("copied the last answer, so asked again");
   await expect(lastMessage(page)).not.toContainText("range(5)");
 });
 
@@ -147,7 +147,8 @@ test("by default the model gets only the chat: no system prompt, no reminder, no
   await page.goto("/");
   await modelReady(page);
   await send(page, "How are you?");
-  await expect(lastMessage(page)).toContainText("style: not checked");
+  await expect(fact(lastMessage(page), "Model")).toHaveText("Qwen2.5-1.5B-Instruct"); // the reply is done
+  await expect(fact(lastMessage(page), "Style")).toHaveCount(0); // check off: no style row
 
   const sent = await page.evaluate(() =>
   {
@@ -194,7 +195,7 @@ test("Stop sits inside the reply being written, and keeps what was written so fa
   await stop.click();
 
   // The partial answer stays, tagged as stopped; the style check is skipped; Send works again.
-  await expect(reply).toContainText("stopped");
+  await expect(fact(reply, "Stopped")).toHaveText("yes, partial answer");
   await expect(reply).toContainText("word3");
   await expect(reply).not.toContainText("word59");
   await expect(reply.getByRole("button", { name: "Stop this reply" })).toHaveCount(0);

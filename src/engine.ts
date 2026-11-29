@@ -1,20 +1,25 @@
-// Thin wrapper around WebLLM: loading, generating, and the model cache.
+/**
+ * Thin wrapper around WebLLM: loading, generating, and the model cache.
+ *
+ * @module
+ */
 import type * as WebLLM from "@mlc-ai/web-llm";
 import type { SamplingParams } from "./conversation";
-import { removeEmptyCodeBlocks } from "./style";
-import { splitThinking, type ThinkingSplit } from "./thinking";
+import { removeEmptyCodeBlocks, splitThinking, type ThinkingSplit } from "./markdown";
 import type { ChatMessage, TokenInfo } from "./types";
 
 // WebLLM is ~5 MB of JavaScript. Importing it lazily lets the page render first.
 let library: Promise<typeof WebLLM> | null = null;
 const webllm = () => (library ??= import("@mlc-ai/web-llm"));
 
+/** A load progress message from WebLLM: text and fraction done. */
 export interface LoadProgress
 {
   text: string;
   progress: number;
 }
 
+/** Token counts and timing for one answer. */
 export interface Usage
 {
   promptTokens: number;
@@ -23,6 +28,7 @@ export interface Usage
   timeToFirstTokenSec?: number;
 }
 
+/** One finished answer: text, reasoning, per-token details, usage, and the exact request (for display). */
 export interface Generation
 {
   /** The answer, with any <think> block removed. */
@@ -35,6 +41,7 @@ export interface Generation
   request: string;
 }
 
+/** Options for one streamed answer. */
 export interface GenerateOptions
 {
   params: SamplingParams;
@@ -45,10 +52,12 @@ export interface GenerateOptions
   onText?: (soFar: ThinkingSplit) => void;
 }
 
+/** The model running in this browser (WebLLM): load, stream answers, quick completions, stop, unload. */
 export class LocalModel
 {
   private engine: WebLLM.MLCEngineInterface | null = null;
   private loading: Promise<void> | null = null;
+  /** Receives WebLLM's load progress messages for the current load. */
   private onProgress: (p: LoadProgress) => void = () =>
   {};
 
@@ -80,6 +89,7 @@ export class LocalModel
     return this.loading;
   }
 
+  /** Loads a model into GPU memory with the given context window; WebLLM downloads it first if needed. */
   private async doLoad(id: string, contextWindow: number): Promise<void>
   {
     const chatOptions = { context_window_size: contextWindow };
@@ -103,17 +113,23 @@ export class LocalModel
     this.loadedId = id;
   }
 
+  /** Frees the model from GPU memory. */
   async unload(): Promise<void>
   {
     await this.engine?.unload();
     this.loadedId = null;
   }
 
+  /** Stops the answer being generated; what was written so far is kept. */
   interrupt(): void
   {
     this.engine?.interruptGenerate();
   }
 
+  /**
+   * Streams one answer. Splits a Qwen3 <think> block from the answer as text arrives, reports
+   * progress through `onText`, and returns the final text, reasoning, token details and usage.
+   */
   async generate(messages: ChatMessage[], options: GenerateOptions): Promise<Generation>
   {
     if (!this.engine || !this.loadedId) throw new Error("No model loaded");
@@ -199,6 +215,7 @@ function toUsage(u: WebLLM.CompletionUsage): Usage
   };
 }
 
+/** Token counts and speed as one line ("prompt 81 tok · output 217 tok · 24.5 tok/s · first token 0.25s"). */
 export function formatUsage(u: Usage | null): string
 {
   if (!u) return "";
@@ -209,6 +226,7 @@ export function formatUsage(u: Usage | null): string
   return `prompt ${u.promptTokens} tok · output ${u.completionTokens} tok · ${speed} tok/s · first token ${ttft}s`;
 }
 
+/** True if this model's files are already downloaded in this browser. */
 export async function isModelCached(id: string): Promise<boolean>
 {
   try
@@ -221,6 +239,7 @@ export async function isModelCached(id: string): Promise<boolean>
   }
 }
 
+/** Deletes a model's downloaded files from this browser. */
 export async function deleteCachedModel(id: string): Promise<void>
 {
   await (await webllm()).deleteModelAllInfoInCache(id);

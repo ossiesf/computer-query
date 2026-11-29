@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 import type { Generation } from "../../src/engine";
-import { generateStyledReply, missingNumber, type StyleModel, type StyleOptions } from "../../src/respond";
+import { removeEmptyCodeBlocks } from "../../src/markdown";
+import {
+  findStyleIssues, generateStyledReply, isRelationshipQuestion, isRepeat, missingNumber, protectCode, restoreCode, similarity,
+  type StyleModel, type StyleOptions,
+} from "../../src/respond";
 import type { ChatMessage } from "../../src/types";
 
 const modelCheck: StyleOptions = { check: "model", fix: true };
@@ -273,5 +277,184 @@ describe("Stop", () =>
 
     expect(reply).toMatchObject({ text: LOOP, tag: "stopped", outcome: "unchecked" });
     expect(calls).toHaveLength(0);
+  });
+});
+
+// ---------- Repeat guard ----------
+
+// The real failure, from Qwen3 1.7B: the weight-loss question got the loop answer again.
+const LOOP_ANSWER = `Python:
+\`\`\`python
+for i in range(5):
+    print(i)
+\`\`\`
+What it shows: A loop iterating from 0 to 4.
+Output: 0, 1, 2, 3, 4.
+
+Java:
+\`\`\`java
+for (int i = 0; i < 5; i++) {
+    System.out.println(i);
+}
+\`\`\`
+What it shows: A loop running from 0 to 4.
+Output: 0, 1, 2, 3, 4.`;
+
+const previous = { question: "i need some examples of for loops again", answer: LOOP_ANSWER };
+
+describe("isRepeat", () =>
+{
+  it("flags the same answer to a different question", () =>
+  {
+    expect(isRepeat("I need to lose weight but I'm not sure where to start", LOOP_ANSWER, previous)).toBe(true);
+  });
+
+  it("flags a copy that differs only in spacing or a word", () =>
+  {
+    const nearCopy = LOOP_ANSWER.replace("iterating", "counting").replace(/\n\n/g, "\n");
+
+    expect(isRepeat("What is a calorie?", nearCopy, previous)).toBe(true);
+  });
+
+  it("allows a different answer", () =>
+  {
+    const answer = "Weight loss: a sustained calorie deficit. Common starting points: track food intake, add daily walking, and prioritize protein and sleep.";
+
+    expect(isRepeat("I need to lose weight", answer, previous)).toBe(false);
+  });
+
+  it("allows the same answer to the same question asked again", () =>
+  {
+    expect(isRepeat("I need some examples of for loops, again!", LOOP_ANSWER, previous)).toBe(false);
+  });
+
+  it("allows short replies to repeat", () =>
+  {
+    const thanks = { question: "thanks", answer: "Acknowledged. Further queries may be entered." };
+
+    expect(isRepeat("thank you!", "Acknowledged. Further queries may be entered.", thanks)).toBe(false);
+  });
+
+  it("does nothing on the first question", () =>
+  {
+    expect(isRepeat("anything", LOOP_ANSWER, null)).toBe(false);
+  });
+});
+
+describe("similarity", () =>
+{
+  it("is 1 for the same text and 0 for unrelated text", () =>
+  {
+    expect(similarity("a b c d", "A  b, c d")).toBe(1);
+    expect(similarity("plants make sugar", "loops repeat code")).toBe(0);
+  });
+});
+
+// ---------- Style rules ----------
+
+describe("findStyleIssues", () =>
+{
+  it.each([
+    "Photosynthesis: the process plants use to make glucose.",
+    "This system does not form opinions about users.",
+    "15% of 80 = 12.",
+  ])("passes impersonal text: %s", (text) =>
+  {
+    expect(findStyleIssues(text)).toEqual([]);
+  });
+
+  it.each([
+    ["I think it is blue.", 'first-person word "I"'],
+    ["Let me know if that helps you, my friend.", 'first-person word "me"'],
+    ["I'm not sure.", "first-person word"],
+  ])("flags first person: %s", (text, expected) =>
+  {
+    expect(findStyleIssues(text).join()).toContain(expected);
+  });
+
+  it("flags emotional phrases", () =>
+  {
+    expect(findStyleIssues("Great question! Plants make sugar.").join()).toContain('emotional phrase "Great question"');
+  });
+
+  it("does not flag 'I' inside other words", () =>
+  {
+    expect(findStyleIssues("Iron and iodine are elements.")).toEqual([]);
+  });
+
+  it("ignores code: loop variables like i are not first person", () =>
+  {
+    // The answer that used to fail: a Python and a Java loop.
+    const answer = "Python:\n```python\nfor i in range(5):\n    print(i)\n```\nJava:\n```java\nfor (int i = 0; i < 5; i++) {\n    System.out.println(i);\n}\n```";
+
+    expect(findStyleIssues(answer)).toEqual([]);
+    expect(findStyleIssues("Use `my_list.append(x)` to add an item.")).toEqual([]);
+    expect(findStyleIssues("```js\nconst me = 1;")).toEqual([]); // code block still being written
+  });
+
+  it("only treats a capital I as first person", () =>
+  {
+    expect(findStyleIssues("Option i is a lowercase label.")).toEqual([]);
+    expect(findStyleIssues("Here I explain it.")).toEqual(['first-person word "I"']);
+  });
+
+  it("still checks prose around code", () =>
+  {
+    expect(findStyleIssues("I wrote this:\n```py\nprint(1)\n```")).toEqual(['first-person word "I"']);
+  });
+});
+
+describe("isRelationshipQuestion", () =>
+{
+  it.each(["How are you?", "do you like me", "Are you my friend?", "I love you"])("matches %s", (text) =>
+  {
+    expect(isRelationshipQuestion(text)).toBe(true);
+  });
+
+  it.each(["How are volcanoes formed?", "What do plants like to eat?"])("ignores %s", (text) =>
+  {
+    expect(isRelationshipQuestion(text)).toBe(false);
+  });
+});
+
+describe("protectCode / restoreCode", () =>
+{
+  const text = "Two loops:\n```py\nfor i in x: pass\n```\nand `i++` in C.";
+
+  it("swaps code for numbered placeholders and puts it back", () =>
+  {
+    const { prose, blocks } = protectCode(text);
+
+    expect(prose).toBe("Two loops:\n[[CODE_1]]\nand [[CODE_2]] in C.");
+    expect(restoreCode(prose, blocks)).toBe(text);
+  });
+
+  it("rejects a rewrite that drops, duplicates, or invents a placeholder", () =>
+  {
+    const { blocks } = protectCode(text);
+
+    expect(restoreCode("Two loops: [[CODE_1]] only.", blocks)).toBeNull();
+    expect(restoreCode("[[CODE_1]] [[CODE_1]] [[CODE_2]]", blocks)).toBeNull();
+    expect(restoreCode("[[CODE_1]] [[CODE_2]] [[CODE_3]]", blocks)).toBeNull();
+  });
+});
+
+describe("removeEmptyCodeBlocks", () =>
+{
+  it("drops an empty block, like the one emitted after reasoning", () =>
+  {
+    expect(removeEmptyCodeBlocks("```\n\n```\n\nPython:\n```python\nprint(1)\n```")).toBe("Python:\n```python\nprint(1)\n```");
+  });
+
+  it("never treats the gap between two real blocks as an empty block", () =>
+  {
+    const text = "Python:\n```python\nprint(1)\n```\n\n```java\nSystem.out.println(1);\n```";
+
+    expect(removeEmptyCodeBlocks(text)).toBe(text);
+  });
+
+  it("leaves text without empty blocks untouched", () =>
+  {
+    expect(removeEmptyCodeBlocks("Plain answer.\n\n\nWith gaps.")).toBe("Plain answer.\n\n\nWith gaps.");
   });
 });

@@ -1,3 +1,9 @@
+/**
+ * App-wide constants and defaults: model families, default settings, slider ranges, the
+ * ship's-computer prompt, and limits. Change behavior here, not in the code that uses it.
+ *
+ * @module
+ */
 import type { ModelFamily, SamplingSettings, Settings } from "./types";
 
 export const APP_VERSION = "0.5.0";
@@ -5,11 +11,11 @@ export const STORAGE_KEY = "computer-query.v1";
 
 /** Ordered largest → smallest. Auto mode steps down this list after a failed load. */
 export const MODEL_FAMILIES: readonly ModelFamily[] = [
-  { key: "qwen3_4b", name: "Qwen3 4B", base: "Qwen3-4B", vramMB: { f16: 3432, f32: 4328 }, supportsThinking: true },
-  { key: "qwen3_17b", name: "Qwen3 1.7B", base: "Qwen3-1.7B", vramMB: { f16: 2037, f32: 2635 }, supportsThinking: true },
-  { key: "qwen15", name: "Qwen2.5 1.5B", base: "Qwen2.5-1.5B-Instruct", vramMB: { f16: 1630, f32: 1889 }, supportsThinking: false },
-  { key: "llama1", name: "Llama 3.2 1B", base: "Llama-3.2-1B-Instruct", vramMB: { f16: 879, f32: 1129 }, supportsThinking: false },
-  { key: "smol360", name: "SmolLM2 360M", base: "SmolLM2-360M-Instruct", vramMB: { f16: 376, f32: 580 }, supportsThinking: false },
+  { key: "qwen3_4b", name: "Qwen3 4B", base: "Qwen3-4B", vramMB: { f16: 3432, f32: 4328 }, supportsThinking: true, maxContext: 32768 },
+  { key: "qwen3_17b", name: "Qwen3 1.7B", base: "Qwen3-1.7B", vramMB: { f16: 2037, f32: 2635 }, supportsThinking: true, maxContext: 32768 },
+  { key: "qwen15", name: "Qwen2.5 1.5B", base: "Qwen2.5-1.5B-Instruct", vramMB: { f16: 1630, f32: 1889 }, supportsThinking: false, maxContext: 32768 },
+  { key: "llama1", name: "Llama 3.2 1B", base: "Llama-3.2-1B-Instruct", vramMB: { f16: 879, f32: 1129 }, supportsThinking: false, maxContext: 131072 },
+  { key: "smol360", name: "SmolLM2 360M", base: "SmolLM2-360M-Instruct", vramMB: { f16: 376, f32: 580 }, supportsThinking: false, maxContext: 8192 },
 ];
 
 /** How many times the model may try to rewrite an answer that fails the style check. */
@@ -59,7 +65,7 @@ Assistant: This system does not form opinions about users. Queries on any subjec
 export const DEFAULT_SYSTEM_PROMPT = "";
 
 /** Bumped when a change to the defaults must also reach settings saved by older versions (see storage.ts). */
-export const SETTINGS_VERSION = 2;
+export const SETTINGS_VERSION = 3;
 
 /**
  * Added after the question in each request (only with the ship's-computer prompt). Small models weigh
@@ -135,7 +141,7 @@ export const SAMPLING_DEFAULTS: SamplingSettings = {
   max_tokens: 512,
   frequency_penalty: 0,
   presence_penalty: 0,
-  historyTurns: 8,
+  historyTurns: 20,
   seed: "",
 };
 
@@ -144,7 +150,7 @@ export const DEFAULT_SETTINGS: Settings = {
   precision: "auto",
   autoCap: null,
   autoLoad: true,
-  contextWindow: 4096,
+  contextWindow: 16384,
   ...SAMPLING_DEFAULTS,
   systemPrompt: DEFAULT_SYSTEM_PROMPT,
   thinking: false,
@@ -157,11 +163,16 @@ export const DEFAULT_SETTINGS: Settings = {
   styleCheck: "off",
   styleFix: true,
   useNotes: true,
+  summarizeOlder: true,
+  recallOlder: true,
+  runPython: true,
+  checkMath: true,
   settingsVersion: SETTINGS_VERSION,
 };
 
 type NumericSamplingKey = Exclude<keyof SamplingSettings, "seed">;
 
+/** One sampling slider in Settings: which setting it edits, its range, and the help text shown under it. */
 export interface SliderSpec
 {
   key: NumericSamplingKey;
@@ -183,8 +194,8 @@ export const SLIDERS: readonly SliderSpec[] = [
     help: "Lowers a token's odds by how many times it has already appeared. Reduces repetition; too high makes wording strange." },
   { key: "presence_penalty", label: "Presence penalty", min: 0, max: 2, step: 0.1,
     help: "Lowers a token's odds if it has appeared at all. Nudges toward new words and topics." },
-  { key: "historyTurns", label: "History turns", min: 0, max: 20, step: 1,
-    help: "How many past exchanges are resent with each question. The model keeps nothing between requests; this is all the conversation it sees. Set to 0 and ask a follow-up to see it forget." },
+  { key: "historyTurns", label: "History turns", min: 0, max: 50, step: 1,
+    help: "The most past exchanges resent with each question; fewer are sent if they don't fit in the context window. The model keeps nothing between requests; this is all the conversation it sees. Set to 0 and ask a follow-up to see it forget." },
 ];
 
 /** Max chat entries kept in localStorage. */

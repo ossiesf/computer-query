@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { lastMessage, modelReady, send, setup } from "./helpers";
+import { fact, lastMessage, modelReady, send, setup } from "./helpers";
 
 const ANSWER =
   "A for loop repeats code a set number of times.\n```python\nfor i in range(5):\n    print(i)\n```\n" +
@@ -52,7 +52,7 @@ test("each request reminds the model to narrate around code", async ({ page }) =
   await page.goto("/");
   await modelReady(page);
   await send(page, "Show a loop.");
-  await expect(lastMessage(page)).toContainText("style: ok");
+  await expect(fact(lastMessage(page), "Style")).toHaveText("ok");
 
   const lastUser = await page.evaluate(() =>
   {
@@ -103,4 +103,22 @@ test("markdown shows as formatting: headings, bold, lists, rules, and whole code
   // The whole code block stays in one box, comment line included.
   await expect(body.locator(".code-block")).toHaveCount(1);
   await expect(body.locator(".code-block code")).toHaveText(/^# Predict on a single image\nimage = .*argmax\(\)\)$/s);
+});
+
+test("reply facts start collapsed to one line and open into a table", async ({ page }) =>
+{
+  await setup(page, { settings: {}, replies: ["Plants make sugar."] });
+  await page.goto("/");
+  await modelReady(page);
+  await send(page, "What do plants make?");
+
+  const panel = lastMessage(page).locator(".facts-panel");
+
+  await expect(panel.locator("summary")).toHaveText(/^Qwen2\.5-1\.5B-Instruct · [\d.]+ tokens\/s$/);
+  await expect(panel).not.toHaveAttribute("open", "");
+  await expect(panel.locator(".facts")).toBeHidden();
+
+  await panel.locator("summary").click();
+  await expect(panel.locator(".facts")).toBeVisible();
+  await expect(fact(lastMessage(page), "Answer")).toHaveText(/^\d+ tokens$/);
 });

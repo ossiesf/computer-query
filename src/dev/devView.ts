@@ -1,22 +1,31 @@
-// Dev-mode UI: the live status strip on the main screen, and the load-timing and style-check
-// tables in Settings.
+/**
+ * Dev-mode UI: the live status strip on the main screen, and the load-timing and style-check
+ * tables in Settings, and the ?dev=1 switch that turns dev mode on.
+ *
+ * @module
+ */
 import { describeDevice } from "../device";
 import { shortName } from "../models";
 import type { DeviceInfo } from "../types";
-import { byId, downloadFile, el, escapeHtml, seconds, today } from "../ui/dom";
-import { loadLog, toCsv, type LoadRecord } from "./loadLog";
-import { PHASE_LABELS, type LoadSnapshot, type LoadTiming } from "./loadTimer";
+import { byId, downloadFile, el, escapeHtml, seconds, today } from "../ui/widgets";
+import { loadLog, PHASE_LABELS, toCsv, type LoadRecord, type LoadSnapshot, type LoadTiming } from "./loads";
 import { styleLog, summarizeStyleRuns, toJsonl, type StyleRunRecord, type StyleSummary } from "./styleLog";
 
+/** A load in progress, shown live in the dev strip. */
 export interface LiveLoad
 {
   model: string;
   prec: string;
   cold: boolean | null;
   trigger: string;
+  /** The load timer's current phase times, read on each redraw. */
   snapshot: () => LoadSnapshot;
 }
 
+/**
+ * Dev mode's strip and tables: device info, live load timing, recorded loads and style-check results.
+ * Only constructed with `?dev=1`.
+ */
 export class DevView
 {
   private readonly strip = byId("devStrip");
@@ -101,6 +110,7 @@ export class DevView
     return byId("devSection");
   }
 
+  /** Shows what the browser reports about the GPU (WebGPU, shader-f16, buffer size). */
   setDevice(device: DeviceInfo): void
   {
     this.device = device;
@@ -118,12 +128,14 @@ export class DevView
     this.liveTimer = window.setInterval(render, 200);
   }
 
+  /** Stops the live load display (the load finished or failed). */
   endLive(): void
   {
     window.clearInterval(this.liveTimer);
     this.liveTimer = undefined;
   }
 
+  /** Saves a finished load's timings to IndexedDB and refreshes the table. */
   async record(record: LoadRecord): Promise<void>
   {
     try
@@ -162,6 +174,7 @@ export class DevView
     await this.refreshStyle();
   }
 
+  /** Draws the one-line strip: device, the load in progress or the last one, and totals. */
   private renderStrip(live?: LiveLoad): void
   {
     let html: string;
@@ -196,6 +209,7 @@ export class DevView
     this.strip.innerHTML = `${html}\n${escapeHtml(this.totalsLine)}${style}\ndevice: ${escapeHtml(device)}`;
   }
 
+  /** Draws the table of recorded loads (newest first). */
   private renderTable(records: LoadRecord[]): void
   {
     byId("devSummary").textContent = summaryByModel(records);
@@ -369,5 +383,27 @@ function renderStyleTable(table: HTMLTableElement, records: StyleRunRecord[]): v
     ];
 
     for (const text of cells) row.insertCell().textContent = text;
+  }
+}
+
+// ---------- Turning dev mode on ----------
+
+const DEV_FLAG_KEY = "computer-query.dev";
+
+/** Dev mode is on with `?dev=1`, off with `?dev=0`, and remembered in between. */
+export function readDevMode(search: string = location.search): boolean
+{
+  const param = new URLSearchParams(search).get("dev");
+
+  try
+  {
+    if (param === "1") localStorage.setItem(DEV_FLAG_KEY, "1");
+    if (param === "0") localStorage.removeItem(DEV_FLAG_KEY);
+
+    return localStorage.getItem(DEV_FLAG_KEY) === "1";
+  }
+  catch
+  {
+    return param === "1";
   }
 }

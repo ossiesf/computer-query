@@ -1,0 +1,43 @@
+{
+  "$schema": "https://typedoc.org/schema.json",
+  "name": "Computer Query",
+  "entryPoints": [
+    "src"
+  ],
+  "entryPointStrategy": "expand",
+  "exclude": [
+    "**/*.test.ts"
+  ],
+  "tsconfig": "tsconfig.json",
+  "out": "dist/docs",
+  "readme": "README.md",
+  "projectDocuments": [
+    "docs/GUIDE.md",
+    "docs/ARCHITECTURE.md",
+    "CHANGELOG.md"
+  ],
+  "excludePrivate": false,
+  "excludeInternal": false,
+  "sort": [
+    "source-order"
+  ],
+  "navigation": {
+    "includeGroups": true
+  },
+  "validation": {
+    "notExported": false,
+    "invalidLink": true,
+    "notDocumented": true
+  },
+  "requiredToBeDocumented": [
+    "Module",
+    "Class",
+    "Interface",
+    "Function",
+    "Method",
+    "TypeAlias",
+    "Enum"
+  ],
+  "hideGenerator": true,
+  "treatValidationWarningsAsErrors": true
+}

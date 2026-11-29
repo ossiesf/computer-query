@@ -1,5 +1,9 @@
-// Terminal-style input history: ↑ steps back through what was sent, ↓ steps forward, and
-// stepping past the newest entry restores whatever was being typed. Pure; no DOM.
+/**
+ * Terminal-style input history: ↑ steps back through what was sent, ↓ steps forward, and
+ * stepping past the newest entry restores whatever was being typed. Pure; no DOM.
+ *
+ * @module
+ */
 
 export const MAX_INPUT_HISTORY = 100;
 
@@ -11,12 +15,14 @@ export function addToHistory(history: readonly string[], text: string): string[]
   return next.slice(-MAX_INPUT_HISTORY);
 }
 
+/** Where ↑/↓ is in the sent-message history, and the draft to restore after the newest entry. */
 export class HistoryCursor
 {
   /** Position in the history while browsing; null when not browsing. */
   private index: number | null = null;
   private draft = "";
 
+  /** @param entries - The sent-message history, oldest first (read fresh on each key press). */
   constructor(private readonly entries: () => readonly string[])
   {}
 

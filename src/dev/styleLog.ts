@@ -1,9 +1,14 @@
-// Style-check records (dev mode only): every check, every rewrite, the timings, and your ✓/✗ label.
-// Labels turn this into a hand-labeled set that measures how often the check agrees with you.
+/**
+ * Style-check records (dev mode only): every check, every rewrite, the timings, and your ✓/✗ label.
+ * Labels turn this into a hand-labeled set that measures how often the check agrees with you.
+ *
+ * @module
+ */
 import type { StyleOutcome, StyleStep } from "../respond";
 import type { StyleCheckMode } from "../types";
 import { devStore } from "./devDb";
 
+/** One style check as stored in dev mode: question, answers, steps, outcome, and your label. */
 export interface StyleRunRecord
 {
   id?: number;
@@ -27,6 +32,7 @@ export interface StyleRunRecord
 
 export const styleLog = devStore<StyleRunRecord>("styleRuns");
 
+/** Saves (or clears) your ✓/✗ label on a recorded style-check run. */
 export async function setStyleLabel(id: number, label: "good" | "bad" | undefined): Promise<void>
 {
   const record = await styleLog.get(id);
@@ -34,6 +40,7 @@ export async function setStyleLabel(id: number, label: "good" | "bad" | undefine
   if (record) await styleLog.put({ ...record, label });
 }
 
+/** How often the model's style check agreed with your ✓/✗ labels. */
 export interface Agreement
 {
   /** Labeled answers the check ruled on (pass or fail). */
@@ -45,6 +52,7 @@ export interface Agreement
   falseAlarms: number;
 }
 
+/** Totals over recorded style checks, shown in the dev strip. */
 export interface StyleSummary
 {
   runs: number;
@@ -65,6 +73,7 @@ function verdictOnShown(outcome: StyleOutcome): "pass" | "fail" | null
   return null; // unsure, error, unchecked: no verdict to compare
 }
 
+/** Totals for recorded style checks: how many passed, were fixed or not, and agreement with your labels. */
 export function summarizeStyleRuns(records: readonly StyleRunRecord[]): StyleSummary
 {
   const outcomes: Record<StyleOutcome, number> = {

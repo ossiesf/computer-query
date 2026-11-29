@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { lastMessage, modelReady, send, setup } from "./helpers";
+import { fact, lastMessage, modelReady, send, setup } from "./helpers";
 
 test("↑ and ↓ step through sent messages and restore the draft", async ({ page }) =>
 {
@@ -7,7 +7,7 @@ test("↑ and ↓ step through sent messages and restore the draft", async ({ pa
   await page.goto("/");
   await modelReady(page);
   await send(page, "First question");
-  await expect(lastMessage(page)).toContainText("style: ok");
+  await expect(fact(lastMessage(page), "Style")).toHaveText("ok");
   await send(page, "/notes");
   await expect(lastMessage(page)).toContainText("No notes stored.");
 
@@ -39,7 +39,7 @@ test("↑ moves the cursor normally inside a multi-line message", async ({ page 
   await page.goto("/");
   await modelReady(page);
   await send(page, "Earlier question");
-  await expect(lastMessage(page)).toContainText("style: ok");
+  await expect(fact(lastMessage(page), "Style")).toHaveText("ok");
 
   const input = page.locator("#input");
 

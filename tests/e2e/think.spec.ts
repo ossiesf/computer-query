@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { lastMessage, modelReady, pickModel, send, setup } from "./helpers";
+import { fact, lastMessage, modelReady, pickModel, send, setup } from "./helpers";
 
 test("clicking Think with a model that can't reason switches to Qwen3 1.7B and loads it", async ({ page }) =>
 {
@@ -49,7 +49,8 @@ test("one click turns thinking on; reasoning is shown but kept out of the answer
   const reply = lastMessage(page);
 
   await expect(reply.locator(".body")).toHaveText("Photosynthesis: plants convert light into sugar.");
-  await expect(reply).toContainText("style: ok · thinking"); // "I think" in the reasoning doesn't fail the check
+  await expect(fact(reply, "Style")).toHaveText("ok");
+  await expect(fact(reply, "Think")).toHaveText("on"); // "I think" in the reasoning doesn't fail the check
   await expect(reply.locator("details.reasoning summary")).toHaveText(/Reasoning \(\d+ words\)/);
 
   type Req = { stream?: boolean; extra_body?: unknown; max_tokens: number };
@@ -101,7 +102,37 @@ test("the notice is centered under the input box", async ({ page }) =>
 
   expect(Math.abs(center(notice!) - center(input!))).toBeLessThan(1);
   expect(notice!.y).toBeGreaterThan(input!.y + input!.height);
-  await expect(page.locator(".notice")).toHaveText(
-    "Preview. Models make mistakes, so verify important facts. All your data stays on your device.",
-  );
+
+  // Two lines: the warning, then the privacy note.
+  const lines = page.locator(".notice span");
+
+  await expect(lines).toHaveText(["Models make mistakes, so verify important facts.", "All your data stays on your device."]);
+
+  const [first, second] = await Promise.all([lines.nth(0).boundingBox(), lines.nth(1).boundingBox()]);
+
+  expect(second!.y).toBeGreaterThan(first!.y);
+});
+
+test("reasoning streams into its own area as it's written, then collapses when the answer starts", async ({ page }) =>
+{
+  await setup(page, { settings: {}, wordMs: 120 });
+  await page.goto("/");
+  await pickModel(page, "qwen3_17b");
+  await modelReady(page, "Qwen3-1.7B");
+  await page.locator("#thinkButton").click();
+  await send(page, "How do plants make food?");
+
+  const reply = lastMessage(page);
+  const reasoning = reply.locator("details.reasoning");
+
+  // While thinking: the area is open, labeled "Thinking…", and shows words before the answer has any.
+  await expect(reasoning).toHaveAttribute("open", "");
+  await expect(reasoning.locator("summary")).toHaveText(/^Thinking… \(\d+ words\)$/);
+  await expect(reasoning.locator(".reasoning-body")).toContainText("I need to recall");
+  await expect(reply.locator(".body")).not.toContainText("Photosynthesis");
+
+  // Once the answer starts, it collapses to "Reasoning (N words)" and the answer streams below.
+  await expect(reply.locator(".body")).toHaveText("Photosynthesis: plants convert light into sugar.");
+  await expect(reasoning).not.toHaveAttribute("open", "");
+  await expect(reasoning.locator("summary")).toHaveText(/^Reasoning \(\d+ words\)$/);
 });

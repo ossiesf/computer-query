@@ -6,9 +6,16 @@ A free AI assistant for learning that runs entirely in the browser. There are no
 
 - **See how sampling works:** settings for temperature, top-p and more, with notes on what each does to the answer.
 - **Pick a model** sized for your device; it falls back to a smaller one if loading fails.
-- **Think mode** (Qwen3) shows the model's reasoning before the answer.
+- **Think mode** (Qwen3): the model's reasoning streams into its own area as it's written, then collapses when the answer starts.
 
 It's a preview: small models make mistakes, and it isn't built for classroom use yet. Next up: an eval page for comparing models.
+
+## Documentation
+
+- **[User guide](docs/GUIDE.md):** every feature, how to use it, and how to turn it off.
+- **[Architecture](docs/ARCHITECTURE.md):** how the code is organized and what happens when you ask a question.
+- **[Changelog](CHANGELOG.md):** what changed and when.
+- **[API docs](https://ossiesf.github.io/computer-query/docs/):** every module, function and type, generated from the code comments with TypeDoc (`npm run docs` builds them into `dist/docs/`).
 
 ## Quick start
 
@@ -33,6 +40,7 @@ No Docker: the site is static files, and the model runs on the visitor's GPU ins
 | `npm run preview` | Serve the built `dist/` locally |
 | `npm run typecheck` | `tsc` over app, tests, and config |
 | `npm run lint` | Code style check (ESLint); `npm run lint:fix` applies it |
+| `npm run docs` | Builds the docs site into `dist/docs/`; fails if anything is undocumented |
 | `npm test` | Unit tests (Vitest) |
 | `npm run test:e2e` | Browser tests (Playwright) against a fake model; no GPU needed |
 | `npm run check` | All of the above checks |
@@ -49,12 +57,13 @@ src/
   types.ts             Shared types
 
   # Pure logic: no browser APIs, fully unit-tested
-  style.ts             Style rules: first-person/emotion check, canned reply, rewrite
-  respond.ts           Reply pipeline: generate → repeat guard → check → rewrite
-  repeat.ts            Spots an answer that copies the previous one onto a new question
+  respond.ts           Reply pipeline: generate → repeat guard → style check → rewrite; the repeat and style rules
+  checks.ts            Tool checks after each answer: which Python to run and the fix prompt, the calculator, checkAnswer
+  context.ts           What the model sees: context window size, token-budget history, summary of older messages, recall
   conversation.ts      Builds the messages and sampling parameters sent to the model
-  thinking.ts          Splits a reasoning model's <think> block from its answer
-  markdown.ts          Turns answers into blocks and inline pieces via marked's parser (data, never HTML)
+  markdown.ts          Turns answers into blocks via marked's parser (data, never HTML); splits <think> reasoning
+  attachments.ts       Large pastes: when a paste becomes an attachment, and what the model receives
+  replyFacts.ts        The small label/value table under each reply (model, think, tokens, speed, context)
   commands.ts          Slash commands: parsing and autocomplete suggestions
   inputHistory.ts      ↑/↓ through previously sent messages (terminal-style)
   models.ts            Which model/precision to use for a device
@@ -63,27 +72,31 @@ src/
   engine.ts            WebLLM: load, generate, cache (lazy-loaded, ~5 MB)
   device.ts            Reads WebGPU and navigator hardware signals
   storage.ts           localStorage save/load, plus migrations from older versions
+  python/
+    pythonRunner.ts    Runs Python in a worker with a time limit; turns results into CodeRun records
+    pythonWorker.ts    The worker: loads Pyodide from the app's own files, no network, no input()
 
-  ui/                  One class per part of the screen
-    chatView.ts        Chat log, token-probability view
+  ui/                  The screen
+    chatView.ts        Chat log: replies, live reasoning, facts table, token-probability view
     richText.ts        Renders parsed markdown as DOM nodes (text only via textContent)
-    clipboard.ts       Copy buttons, with a fallback where the Clipboard API is blocked
-    composer.ts        Input box: Enter to send, ↑/↓ history, slash-command menu
+    composer.ts        Input box: Enter to send, ↑/↓ history, slash-command menu, pasted-text chips
     settingsDialog.ts  Settings modal
-    thinkToggle.ts     Think button (step-by-step reasoning on Qwen3 models)
-    dom.ts             Small DOM helpers
+    widgets.ts         Small parts: DOM helpers, copy buttons, confirm button, Think button, model menu, chips
 
   dev/                 Dev mode only (?dev=1)
-    devMode.ts         URL flag
-    loadTimer.ts       Times each model-load phase
-    loadLog.ts         IndexedDB store + CSV export
-    devView.ts         Live status strip and timing table
+    devView.ts         Live status strip, timing and style-check tables, the ?dev=1 switch
+    loads.ts           Times each model-load phase; load records and CSV export
+    styleLog.ts        Style-check records and their summary
+    devDb.ts           The IndexedDB store both use
 
 tests/
   unit/                Vitest tests for the pure modules
   e2e/                 Playwright tests for user flows
   fixtures/webllm-fake.ts   Stand-in for WebLLM, swapped in by `vite --mode e2e`
 
+typedoc.json           API docs config (README, guide, architecture, changelog included)
+docs/                  User guide and architecture overview
+CHANGELOG.md           What changed and when
 eslint.config.js       Code style: Allman braces, blank lines between steps (see CLAUDE.md)
 eslint-rules/          Local lint rule: Allman braces for interfaces and enums
 ```
@@ -96,8 +109,8 @@ eslint-rules/          Local lint rule: Allman braces for interfaces and enums
 
 1. **System prompt** with rules and examples (`config.ts`).
 2. **Canned reply** for relationship questions ("how are you?"): the model is never called.
-3. **Repeat guard** (`repeat.ts`): small models sometimes copy their previous answer onto a new question (Qwen3 1.7B answered a weight-loss question with the earlier for-loop answer). If an answer is at least 90% the same as the last one (word-pair overlap) and the question changed, it is answered again without the chat history and tagged "answered again (repeat)". Short replies and a repeated question are exempt. No model call is needed to detect it.
-4. **Check** each answer (`respond.ts`). By default the loaded model judges it with a one-word PASS/FAIL request (temperature 0, no thinking). It is told that quotes, word-usage examples, and code are fine, which word lists can't handle. A word-rules mode (`style.ts`) is available for comparison.
+3. **Repeat guard** (`respond.ts`): small models sometimes copy their previous answer onto a new question (Qwen3 1.7B answered a weight-loss question with the earlier for-loop answer). If an answer is at least 90% the same as the last one (word-pair overlap) and the question changed, it is answered again without the chat history and tagged "answered again (repeat)". Short replies and a repeated question are exempt. No model call is needed to detect it.
+4. **Check** each answer (`respond.ts`). By default the loaded model judges it with a one-word PASS/FAIL request (temperature 0, no thinking). It is told that quotes, word-usage examples, and code are fine, which word lists can't handle. A word-rules mode (also in `respond.ts`) is available for comparison.
 5. **Fix**: on FAIL, the model rewrites the answer, up to 2 tries, each one re-checked. Code blocks are swapped for placeholders first, so a rewrite can never change code; a rewrite that drops a code block or most of the answer is discarded.
 6. **Fail gracefully**: if no fix passes, or the check errors or replies with something other than PASS/FAIL, the original answer is shown with a "may not match" or "couldn't check" tag. Hovering the tag lists each step.
 
@@ -108,3 +121,11 @@ A 1–2B model is a noisy judge, so it's measured: in dev mode (`?dev=1`) every 
 ## Privacy
 
 Settings, notes, and chat live in `localStorage`; model weights in the browser's Cache Storage; dev timings in IndexedDB. Nothing is sent anywhere after the model downloads.
+
+**Checking answers with tools:** after each answer, the app runs a short, fixed script (the app decides each step, not the model). (1) Python code blocks are run in the browser with [Pyodide](https://pyodide.org), in a background worker with no network access, no `input()`, and a 5-second limit; output appears under each block, with a ▶ Run button to run it again. If the code crashes, the model gets the error and rewrites the answer once. (2) Calculations written in the answer (`17 × 23 = 381`) are recomputed with a small safe parser; if one is wrong, the model gets the right numbers and rewrites the answer once. Fixes are never silent: the reply says what was corrected and keeps the first attempt. Pyodide's files are served with the app (`dist/pyodide/`, about 13 MB, downloaded on first use), never from a third-party server. Both checks can be turned off in Settings → Checking answers.
+
+**Long chats:** the model keeps nothing between questions, so each question is sent with as much of the chat as fits in the context window (16,384 tokens by default, up to 32,768; capped by the model and at 4,096 on phones and low-memory devices). Recent exchanges go in full, newest first, up to "History turns"; pasted text is only re-sent with the latest exchange. Exchanges that no longer fit are summarized by the model into a short running summary that's sent with each question, and up to two older exchanges that share words with the new question are brought back in full. A question too long to fit isn't sent; it goes back to the input box. Hover a reply's tag to see what was sent ("Context: …").
+
+**Pasting large text:** a paste of 1,000+ characters or 15+ lines becomes a chip above the input instead of filling the box (typing never does). The model receives your query followed by each pasted text between `--- Pasted text N ---` markers. Click a chip to preview it, × or Backspace (in an empty box) to remove it. A warning appears if the paste may not fit in the model's context window.
+
+**Clearing it:** the **Clear chat** button (header, asks once) or `/clear` deletes the chat and the sent-message (↑) history; settings and notes stay. Settings → **Reset** also clears settings and notes. `/reset` deletes everything, including downloaded models.

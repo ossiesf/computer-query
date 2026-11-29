@@ -18,10 +18,11 @@ A free AI assistant for learning that runs entirely in the browser (WebLLM + Web
 
 ## Architecture rules
 
-- **Pure logic** (`style.ts`, `respond.ts`, `repeat.ts`, `conversation.ts`, `commands.ts`, `models.ts`, `markdown.ts`, `inputHistory.ts`, `dev/loadTimer.ts`, `dev/styleLog.ts` summaries): no DOM, no browser APIs, fully unit-tested. New decision-making code goes here.
-- **Wrappers** (`engine.ts`, `device.ts`, `storage.ts`, `dev/devDb.ts`): thin; side effects only.
-- **UI** (`ui/`): one class per part of the screen. **Dev-only UI** (`dev/`): only constructed when `?dev=1`.
+- **Pure logic** (`respond.ts`, `checks.ts`, `context.ts`, `conversation.ts`, `markdown.ts`, `attachments.ts`, `replyFacts.ts`, `commands.ts`, `models.ts`, `inputHistory.ts`, the timer in `dev/loads.ts`, `dev/styleLog.ts` summaries): no DOM, no browser APIs, fully unit-tested. New decision-making code goes here.
+- **Wrappers** (`engine.ts`, `device.ts`, `storage.ts`, `dev/devDb.ts`, `python/*`): thin; side effects only.
+- **UI** (`ui/`): one class per large part of the screen; small parts go in `ui/widgets.ts`. **Dev-only UI** (`dev/`): only constructed when `?dev=1`.
 - **`app.ts` wires things together.** If it starts making decisions, move the decision into a pure module.
+- **File size:** group by feature, not one idea per file. A new file is worth it at about 100+ lines of code with its own job; under that, add to the closest module. Split a file past about 500 lines of code.
 - **Saved data has versions.** Any change to `Settings`, `AppState`, or chat entries needs a migration in `storage.ts` plus a unit test. Changing the default system prompt means adding the old one to `PREVIOUS_DEFAULT_PROMPTS`.
 
 ## Code style
@@ -30,6 +31,12 @@ Enforced by `npm run lint` (ESLint + `@stylistic` + one local rule in `eslint-ru
 - **Opening braces on their own line** (Allman) for functions, classes, methods, arrow-function bodies, `if`/`else`/loops/`try`, interfaces, enums. Object literals and inline types (`{ a: 1 }`, `{ x: number }`) stay inline: they are data, not blocks.
 - **Code in paragraphs:** each logical step is its own group, separated by a blank line. The linter forces blank lines around blocks, before `return`, and around declarations; it keeps a run of declarations together, so **split runs that mix steps by hand** and give a step a one-line comment when its purpose isn't obvious from the code.
 - **Prettier is deliberately not used** (a deviation from the base guide): it cannot do Allman braces and would undo them.
+
+## Documentation
+
+- **Every module, class, function, method and type has a doc comment** (`/** … */`; modules start with a `@module` block). `npm run docs` (TypeDoc) fails if anything is undocumented, and it's part of `npm run check` and CI.
+- Comments say *why* and *what for*, not a restatement of the name.
+- **Every user-facing change updates `docs/GUIDE.md` and `CHANGELOG.md`**; structural changes update `docs/ARCHITECTURE.md`.
 
 ## Prompts for small models
 
@@ -58,7 +65,7 @@ Three layers, each with one job:
 
 1. **Before editing Ossie's folder, check for his changes** since the last delivery (files newer than the last write). Never overwrite his edits; merge or ask.
 2. **For anything multi-file, give a short plan in chat first.** Ask before rewriting more than ~50 lines of working code, adding a dependency, or changing a product rule above.
-3. **Definition of done:** `npm run check` green (typecheck + lint + unit + e2e), `npm run build` succeeds, README file map and behavior notes updated, UI changes checked with a screenshot.
+3. **Definition of done:** `npm run check` green (typecheck + lint + docs + unit + e2e), guide and changelog updated, `npm run build` succeeds, README file map and behavior notes updated, UI changes checked with a screenshot.
 4. **Deliver** source + tests; GitHub Pages deploys `dist/` from CI on push to `main`.
 5. **Report honestly:** what changed, what was verified and how, what is untested (especially real-model behavior). No overclaiming.
 
@@ -68,7 +75,7 @@ Direct, concise, technically precise. Lead with the answer. Plain words over jar
 
 ## Known gaps vs the base guide (fix these)
 
-- No `docs/DESIGN.md`, `docs/WORKING_NOTES.md`, or `docs/AI_WORKFLOW.md`.
+- No `docs/WORKING_NOTES.md` or `docs/AI_WORKFLOW.md` (the guide, architecture and changelog exist).
 - Use conventional commits (`feat:`, `fix:`, `docs:`, `test:`, `chore:`). CI (`.github/workflows/ci.yml`) runs every check and deploys `dist/` to GitHub Pages from `main` only when they pass.
 - Real-model test layer (`test:real`, `eval:style`) not built.
 - Several large rewrites happened without the >50-line check-in; follow rule 2 from here on.

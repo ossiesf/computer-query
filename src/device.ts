@@ -1,4 +1,8 @@
-// Reads the hardware signals the browser exposes. No API reports GPU memory directly.
+/**
+ * Reads the hardware signals the browser exposes. No API reports GPU memory directly.
+ *
+ * @module
+ */
 import type { DeviceInfo } from "./types";
 
 // Non-standard browser properties.
@@ -8,6 +12,7 @@ interface NavigatorExtras
   userAgentData?: { mobile: boolean };
 }
 
+/** Asks the browser about the GPU and device: WebGPU, shader-f16, max buffer size, RAM, phone or not. */
 export async function detectDevice(): Promise<DeviceInfo>
 {
   if (!navigator.gpu) return { webgpu: false };

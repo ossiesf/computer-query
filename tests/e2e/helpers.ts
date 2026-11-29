@@ -1,4 +1,4 @@
-import { expect, type Page } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
 import { SETTINGS_VERSION, SHIP_COMPUTER_PROMPT, STORAGE_KEY } from "../../src/config";
 
 export interface FakeGpu
@@ -22,6 +22,7 @@ export interface Setup
   phaseMs?: number;
   firstTokenMs?: number;
   wordMs?: number;
+  summaries?: string[];
   /**
    * Saved settings to start with. Defaults to the ship's-computer prompt with the style check on,
    * so the style pipeline stays covered while it's off by default. Pass {} for the app's defaults.
@@ -49,7 +50,7 @@ export async function setup(page: Page, options: Setup = {}): Promise<void>
     }
 
     (window as unknown as { __fakeLLM: unknown }).__fakeLLM = {
-      replies: o.replies, verdicts: o.verdicts, rewrites: o.rewrites, phaseMs: o.phaseMs, firstTokenMs: o.firstTokenMs, wordMs: o.wordMs,
+      replies: o.replies, verdicts: o.verdicts, rewrites: o.rewrites, phaseMs: o.phaseMs, firstTokenMs: o.firstTokenMs, wordMs: o.wordMs, summaries: o.summaries,
     };
 
     const gpu = o.gpu ?? {};
@@ -68,6 +69,9 @@ export async function setup(page: Page, options: Setup = {}): Promise<void>
 export const status = (page: Page) => page.locator("#status");
 export const messages = (page: Page) => page.locator("#log .msg");
 export const lastMessage = (page: Page) => messages(page).last();
+
+/** One row of the facts table under a reply, e.g. fact(lastMessage(page), "Style") → its value. */
+export const fact = (message: Locator, label: string) => message.locator(`.fact[data-fact="${label}"] dd`);
 
 export async function send(page: Page, text: string): Promise<void>
 {

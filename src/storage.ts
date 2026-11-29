@@ -1,14 +1,21 @@
-// Saves and loads settings, notes, and chat in localStorage.
+/**
+ * Saves and loads settings, notes, and chat in localStorage.
+ *
+ * @module
+ */
+import { cleanAttachments } from "./attachments";
 import { DEFAULT_SETTINGS, MAX_SAVED_CHAT, MODEL_FAMILIES, PREVIOUS_DEFAULT_PROMPTS, SHIP_COMPUTER_PROMPT, STORAGE_KEY } from "./config";
 import { MAX_INPUT_HISTORY, addToHistory } from "./inputHistory";
 import { isFamilyKey } from "./models";
 import type { AppState, ChatEntry, Settings } from "./types";
 
+/** Default settings, no notes, no chat. */
 export function freshState(): AppState
 {
   return { settings: { ...DEFAULT_SETTINGS }, notes: [], chat: [], inputHistory: [] };
 }
 
+/** Loads saved state from localStorage, migrating older versions; fresh state if there's none. */
 export function loadState(): AppState
 {
   try
@@ -35,6 +42,7 @@ export function parseState(data: unknown): AppState
     settings: migrateSettings(obj.settings ?? {}),
     notes: strings(obj.notes),
     chat,
+    ...(typeof obj.digest === "string" && obj.digest.trim() ? { digest: obj.digest } : {}),
     // Saves from before v0.7 had no input history: start it from the questions in the chat.
     inputHistory: Array.isArray(obj.inputHistory)
       ? strings(obj.inputHistory).slice(-MAX_INPUT_HISTORY)
@@ -53,6 +61,15 @@ function migrateChatEntry(entry: ChatEntry): ChatEntry
   const legacy = entry as ChatEntry & { cls?: string; meta?: { cls?: string } };
 
   if (legacy.role === "note" && legacy.cls === "danger") return { role: "note", content: legacy.content, danger: true };
+
+  // Attachments: keep only well-formed ones; drop the field when there are none.
+  if (legacy.role === "user" && "attachments" in legacy)
+  {
+    const { attachments, ...rest } = legacy;
+    const cleaned = cleanAttachments(attachments);
+
+    return cleaned ? { ...rest, attachments: cleaned } : rest;
+  }
 
   if (legacy.role === "assistant" && legacy.meta?.cls)
   {
@@ -80,6 +97,7 @@ export function saveState(state: AppState): string | null
   }
 }
 
+/** Deletes everything this app saved in localStorage. */
 export function clearSavedState(): void
 {
   try
@@ -151,6 +169,16 @@ export function migrateSettings(saved: Record<string, unknown>): Settings
     }
 
     s.settingsVersion = 2;
+  }
+
+  // Settings version 3: a 16k context window and up to 20 history turns by default (budgeted by
+  // tokens now). Settings still on the old defaults follow; values someone chose are kept.
+  if ((s.settingsVersion as number) < 3)
+  {
+    if (s.contextWindow === undefined || s.contextWindow === 4096) s.contextWindow = 16384;
+    else if (typeof s.contextWindow === "number" && s.contextWindow < 2048) s.contextWindow = 2048; // 1,024 is no longer offered
+    if (s.historyTurns === undefined || s.historyTurns === 8) s.historyTurns = 20;
+    s.settingsVersion = 3;
   }
 
   return { ...DEFAULT_SETTINGS, ...(s as Partial<Settings>) };

@@ -1,7 +1,13 @@
-// Slash commands: definitions, parsing, and autocomplete suggestions. Pure functions.
+/**
+ * Slash commands: definitions, parsing, and autocomplete suggestions. Pure functions.
+ *
+ * @module
+ */
 
+/** The slash commands: /remember, /forget, /notes, /clear, /help, /reset. */
 export type CommandName = "remember" | "forget" | "notes" | "clear" | "help" | "reset";
 
+/** A slash command's name, argument hint and description, for /help and the autocomplete menu. */
 export interface CommandSpec
 {
   name: CommandName;
@@ -14,16 +20,18 @@ export const COMMANDS: readonly CommandSpec[] = [
   { name: "remember", argHint: "<text>", description: "Store a note that is added to every prompt" },
   { name: "forget", argHint: "<number>", description: "Delete a stored note" },
   { name: "notes", description: "List stored notes" },
-  { name: "clear", description: "Clear chat history (notes and settings kept)" },
+  { name: "clear", description: "Clear the chat and sent-message history (notes and settings kept)" },
   { name: "help", description: "List commands" },
   { name: "reset", description: "Delete everything: chat, notes, settings, downloaded models (asks to confirm)" },
 ];
 
+/** What was typed: a question for the model, a known command with its argument, or an unknown command. */
 export type ParsedInput =
   | { kind: "command"; name: CommandName; arg: string }
   | { kind: "unknown-command"; text: string }
   | { kind: "message"; text: string };
 
+/** Splits input into a question or a slash command (`/remember x` → remember, "x"). */
 export function parseInput(text: string): ParsedInput
 {
   const match = text.match(/^\/(\w+)\b\s*([\s\S]*)$/);
@@ -39,11 +47,13 @@ export function parseInput(text: string): ParsedInput
   return /^\/\S*$/.test(text) ? { kind: "unknown-command", text } : { kind: "message", text };
 }
 
+/** The text /help shows: every command and what it does. */
 export function helpText(): string
 {
   return "Commands:\n" + COMMANDS.map((c) => `/${c.name}${c.argHint ? " " + c.argHint : ""} — ${c.description}`).join("\n");
 }
 
+/** One row of the slash-command menu: the command and what typing it inserts. */
 export interface Suggestion
 {
   /** Text placed in the input when accepted. */

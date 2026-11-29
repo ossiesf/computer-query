@@ -1,0 +1,65 @@
+---
+title: Changelog
+---
+
+# Changelog
+
+What changed, newest first. Dates are when the work was done.
+
+## 2026-11-29
+
+### Fixed
+- When Python can't load (for example, `npm install` not run in a dev copy), code shows "Not run: Python didn't load" instead of "✗ Crashed", and the model isn't asked to fix code that never ran. The dev server warns at startup when Pyodide isn't installed.
+
+## 2026-11-28
+
+### Added
+- **Tool checks on answers.** Python code in answers runs in the browser (Pyodide in a background worker: no network, no `input()`, 5-second limit), with output under each block and a ▶ Run button; a crash sends the error to the model for one fix, and the first attempt is kept. A calculator recomputes calculations written in answers and asks the model for one fix if one is wrong; corrections are shown, never silent. Both can be turned off in Settings → Checking answers.
+- **Long-chat memory.** Default context window raised to 16,384 tokens (up to 32,768, capped by model and device); history is packed by token budget instead of a fixed count; exchanges that no longer fit are summarized into a running summary; older exchanges relevant to the new question are brought back; a question too long to fit goes back to the input box.
+- **Live reasoning view.** With Think on, the reasoning streams into its own area above the answer and collapses when the answer starts.
+- **Facts table** under each reply (model, Think, tokens, speed, time to first word, checks, context), collapsed to one line by default.
+- **Documentation:** user guide, architecture overview, this changelog, and API docs generated from the code with TypeDoc (`npm run docs`), published with the site.
+
+### Changed
+- The note under the input is two lines ("Preview" removed).
+- List numbers and bullets use the accent color.
+- Streaming answers render at most once per screen frame; the chat only follows new text while you're at the bottom.
+- Scrollbars are thin and match the theme.
+- **Code reorganized by feature** (no behavior change): 39 source files down to 28. `repeat`, `style` → `respond`; `calc`, `codeCheck` and the answer-check loop → `checks`; `thinking` → `markdown`; the small UI parts → `ui/widgets`; dev mode's six files → four. The check loop and the summary step moved out of `app.ts` into pure, unit-tested functions (`checkAnswer`, `updateDigest`).
+
+## 2026-11-27
+
+### Added
+- **Clear chat** button in the header (asks once); clearing also deletes the sent-message (↑) history.
+- **Pasted attachments:** a large paste becomes a chip above the input; the model gets the question followed by the pasted text.
+
+## 2026-11-24
+
+### Added
+- Published on GitHub Pages; CI deploys after all checks pass. MIT license. Preview notice.
+
+## 2026-11-22 – 2026-11-23
+
+### Added
+- Full markdown rendering (headings, lists, tables, quotes, links) using `marked`'s parser; code blocks stay whole and sit in a darker box.
+- Animated waiting dots before the first words; **Stop** inside the reply being written.
+- Copy buttons as an icon.
+- Code style enforced by ESLint (Allman braces, blank lines between steps).
+
+### Changed
+- **The ship's-computer voice is off by default** (decision 2026-11-22): no system prompt, no canned replies, no style check. All of it stays available in Settings.
+
+### Fixed
+- A ``` in a sentence no longer splits later code blocks.
+
+## 2026-11-19 – 2026-11-21
+
+### Added
+- **Repeat guard:** an answer that copies the previous one onto a new question is asked again without the chat history.
+- Model-based style check with up to two model fixes (for the ship's-computer voice).
+- ↑/↓ sent-message history; Markdown code blocks with copy buttons.
+
+## 2026-11-18
+
+### Added
+- First version: an in-browser chat with WebLLM and WebGPU, model choice by device and a model picker, automatic fallback to a smaller model, Think toggle (Qwen3), settings with explanations of sampling, notes and slash commands, dev mode with load timings, unit and browser tests.
