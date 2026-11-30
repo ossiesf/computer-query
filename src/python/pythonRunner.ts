@@ -1,17 +1,17 @@
 /**
- * Main-thread side of the Python runner: starts the worker, enforces the time limit, and turns
- * the worker's results into CodeRun records. The decisions (what to run, what counts as a
- * failure) live in checks.ts.
+ * Page side of the Python runner: starts the sandbox (sandbox.ts), enforces the time limit, and
+ * turns the results into CodeRun records. The decisions (what to run, what counts as a failure)
+ * live in checks.ts.
  *
  * @module
  */
 import { RUN_TIMEOUT_MS, capOutput, errorTail, missingModule, skipReason, type CodeBlockRef, type CodeRun } from "../checks";
-import type { BlockResult, RunRequest, RunResponse } from "./pythonWorker";
+import { sandboxPage, type BlockResult, type RunRequest, type SandboxMessage } from "./sandbox";
 
-/** Runs Python from answers in a background worker with a time limit; loads Pyodide on first use. */
+/** Runs Python from answers in a sandboxed frame and worker, with a time limit; loads Pyodide on first use. */
 export class PythonRunner
 {
-  private worker: Worker | null = null;
+  private frame: Promise<HTMLIFrameElement> | null = null;
   private nextId = 1;
   private loaded = false;
 
@@ -47,36 +47,92 @@ export class PythonRunner
     return [...toRun.map((block, i) => toCodeRun(block, results[i])), ...runs].sort((a, b) => a.block - b.block);
   }
 
-  /** Sends blocks to the worker and waits; stops the worker and reports a timeout if it takes too long. */
-  private send(blocks: string[]): Promise<(BlockResult | "timeout" | undefined)[]>
+  /** Sends blocks into the sandbox and waits; removes the sandbox and reports a timeout if it takes too long. */
+  private async send(blocks: string[]): Promise<(BlockResult | "timeout" | undefined)[]>
   {
-    const worker = (this.worker ??= new Worker(new URL("./pythonWorker.ts", import.meta.url), { type: "module" }));
-    const request: RunRequest = { id: this.nextId++, indexURL: new URL("pyodide/", document.baseURI).href, blocks };
+    const frame = await (this.frame ??= this.startSandbox());
+    const request: RunRequest = { id: this.nextId++, blocks };
 
     return new Promise((resolve, reject) =>
     {
+      const onMessage = (event: MessageEvent<SandboxMessage>): void =>
+      {
+        // Only messages from our own sandbox, and only the reply to this request (or a worker failure).
+        const data = event.data;
+
+        if (event.source !== frame.contentWindow) return;
+        if (!("workerError" in data) && (!("id" in data) || data.id !== request.id)) return;
+
+        clearTimeout(timer);
+        removeEventListener("message", onMessage);
+
+        if ("workerError" in data)
+        {
+          this.stopSandbox();
+          reject(new Error(`Python couldn't load: ${data.workerError}`));
+        }
+        else if ("loadError" in data) reject(new Error(`Python couldn't load: ${data.loadError}`));
+        else resolve(data.results);
+      };
+
       // The first run includes loading Python, so it gets extra time.
       const limit = RUN_TIMEOUT_MS * blocks.length + (this.loaded ? 0 : 60_000);
       const timer = setTimeout(() =>
       {
-        // A run that's too slow: stop the worker (a new one starts next time) and report a timeout.
-        worker.terminate();
-        this.worker = null;
-        this.loaded = false;
+        // Too slow: removing the frame stops its worker; a new sandbox starts next time.
+        removeEventListener("message", onMessage);
+        this.stopSandbox();
         resolve(blocks.map(() => "timeout"));
       }, limit);
 
-      worker.onmessage = (event: MessageEvent<RunResponse>) =>
+      addEventListener("message", onMessage);
+      frame.contentWindow!.postMessage(request, "*");
+    });
+  }
+
+  /** Adds the hidden sandbox frame and waits until it's ready for code. */
+  private startSandbox(): Promise<HTMLIFrameElement>
+  {
+    const frame = document.createElement("iframe");
+
+    frame.setAttribute("sandbox", "allow-scripts");
+    frame.hidden = true;
+    frame.title = "Python sandbox";
+    frame.srcdoc = sandboxPage(new URL("pyodide/", document.baseURI).href);
+
+    return new Promise((resolve, reject) =>
+    {
+      const onReady = (event: MessageEvent<SandboxMessage>): void =>
       {
-        if (event.data.id !== request.id) return;
+        if (event.source !== frame.contentWindow || !("ready" in event.data)) return;
 
         clearTimeout(timer);
-        if ("loadError" in event.data) reject(new Error(`Python couldn't load: ${event.data.loadError}`));
-        else resolve(event.data.results);
+        removeEventListener("message", onReady);
+        resolve(frame);
       };
 
-      worker.postMessage(request);
+      // If the frame never starts, fail the run with a clear message instead of waiting forever.
+      const timer = setTimeout(() =>
+      {
+        removeEventListener("message", onReady);
+        frame.remove();
+        this.frame = null;
+        reject(new Error("Python couldn't load: the sandbox didn't start"));
+      }, 10_000);
+
+      addEventListener("message", onReady);
+      document.body.append(frame);
     });
+  }
+
+  /** Removes the sandbox (and the worker inside it). */
+  private stopSandbox(): void
+  {
+    const frame = this.frame;
+
+    this.frame = null;
+    this.loaded = false;
+    void frame?.then((f) => f.remove());
   }
 }
 

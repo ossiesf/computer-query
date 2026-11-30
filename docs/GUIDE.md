@@ -58,7 +58,7 @@ The **Think** button under the input makes the model reason before answering. Th
 
 Small models make confident mistakes, especially in arithmetic and code. Two checks catch some of them. Both are on by default; turn them off in **Settings → Checking answers**.
 
-**Running Python.** Python code in an answer is run right in your browser, and its output appears under the code ("Output ✓ ran in 0.1 s"). Press **▶ Run** to run it again. If the code crashes, the model is shown the error and rewrites its answer once; the reply says so, and **Show first attempt** shows the broken version and the error. Code runs with no internet access, can't ask for keyboard input, and is stopped after 5 seconds. Code that needs files, the internet, keyboard input, or packages like numpy isn't run, and says why. The first run downloads Python (about 13 MB, once).
+**Running Python.** Python code in an answer is run right in your browser, and its output appears under the code ("Output ✓ ran in 0.1 s"). Press **▶ Run** to run it again. If the code crashes, the model is shown the error and rewrites its answer once; the reply says so, and **Show first attempt** shows the broken version and the error. Code runs in a sandbox: it can't reach the internet, can't see your chat or anything else this site has saved, can't ask for keyboard input, and is stopped after 5 seconds. The browser itself enforces this, so it holds even for code written to get around it. Code that needs files, the internet, keyboard input, or packages like numpy isn't run, and says why. The first run downloads Python (about 13 MB, once).
 
 **Editing code.** Press **Edit** on any code block to change it in a code editor (Python is colored as you type; Tab indents; Ctrl/Cmd+Z undoes). **▶ Run** or **Ctrl/Cmd+Enter** runs your version, **Done** or **Escape** keeps it, and **Reset** brings back the model's code. Edited blocks are marked "edited", copy copies your version, and your edits and their latest output are saved with the chat. The model doesn't see your edits unless you send them: use **Ask about this error** after a crash, or paste the code into your next question. The editor downloads the first time you use it (about 130 KB).
 
@@ -120,7 +120,7 @@ Everything stays in your browser on this computer:
 - **Downloaded models and Python:** the browser's cache storage.
 - **Dev-mode records** (only with `?dev=1`): the browser's IndexedDB.
 
-Nothing is sent to a server; there are no accounts and no analytics. Code run from answers has no network access.
+Nothing is sent to a server; there are no accounts and no analytics. Code run from answers runs in a sandbox with no network access and no access to your saved data.
 
 **Removing it:** **Clear chat** (top right, asks once) deletes the chat, sent-message history and summary. **Settings → Reset** also clears settings and notes. `/reset` deletes everything, including downloaded models. Clearing your browser's site data for this page does the same.
 

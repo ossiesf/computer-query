@@ -4,10 +4,11 @@ import type { Plugin } from "vite";
 import { defineConfig } from "vitest/config";
 
 /** Pyodide (Python for the browser) files the app needs; served from the app itself, never a CDN. */
-const PYODIDE_FILES = ["pyodide.mjs", "pyodide.asm.mjs", "pyodide.asm.wasm", "python_stdlib.zip", "pyodide-lock.json"];
+const PYODIDE_FILES = ["pyodide.js", "pyodide.mjs", "pyodide.asm.mjs", "pyodide.asm.wasm", "python_stdlib.zip", "pyodide-lock.json"];
 const PYODIDE_DIR = resolve("node_modules/pyodide");
 
 const CONTENT_TYPES: Record<string, string> = {
+  ".js": "text/javascript",
   ".mjs": "text/javascript",
   ".wasm": "application/wasm",
   ".zip": "application/zip",
@@ -39,7 +40,19 @@ function pyodideFiles(): Plugin
         }
 
         res.setHeader("Content-Type", CONTENT_TYPES[name.slice(name.lastIndexOf("."))] ?? "application/octet-stream");
+        // The Python sandbox has no origin of its own, so it loads these as cross-origin requests (GitHub Pages sends the same header).
+        res.setHeader("Access-Control-Allow-Origin", "*");
         createReadStream(join(PYODIDE_DIR, name)).pipe(res);
+      });
+    },
+
+    // `vite preview` (the built-site tests): the same header, for the sandbox's cross-origin requests.
+    configurePreviewServer(server)
+    {
+      server.middlewares.use("/pyodide", (_req, res, next) =>
+      {
+        res.setHeader("Access-Control-Allow-Origin", "*");
+        next();
       });
     },
 

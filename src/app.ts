@@ -59,7 +59,7 @@ export class App
 
   private readonly statusLine = byId("status");
   private readonly progressBar = byId<HTMLProgressElement>("progress");
-  /** Runs Python from answers in a background worker (loaded on first use). */
+  /** Runs Python from answers in a sandbox (loaded on first use; see python/sandbox.ts). */
   private readonly python = new PythonRunner();
   private readonly clearChatButton = byId<HTMLButtonElement>("clearChatButton");
 

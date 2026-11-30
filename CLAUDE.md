@@ -11,6 +11,7 @@ A free AI assistant for learning that runs entirely in the browser (WebLLM + Web
 ## Product rules (never break these)
 
 - **Nothing leaves the device** after the model download. No analytics, no remote logging, no network calls from app code. Dev-mode data stays in IndexedDB; export is manual.
+- **Code from answers runs only in the sandbox** (`src/python/sandbox.ts`: an iframe without `allow-same-origin` and a CSP limited to the app's `pyodide/` folder). Never add `allow-same-origin`, widen the policy, or run model-written code anywhere else; the escape-attempt e2e test must keep passing.
 - **Student privacy first.** Never add anything that stores or sends data about a user without an explicit, documented decision. Shared school devices are a real case (see "classroom mode" in the plan).
 - **Model output is never HTML.** Render with `textContent` / DOM nodes only (`src/markdown.ts` → `src/ui/richText.ts`). A test checks this; keep it passing.
 - **Failing gracefully beats failing loudly.** The style check, a rewrite, or a load can fail; the user must still get their answer or a clear next step ("Ask again", a smaller model).
@@ -54,7 +55,7 @@ Three layers, each with one job:
 | Layer | Model | Proves |
 |---|---|---|
 | Unit (`npm test`) | none | Pure logic |
-| E2E (`npm run test:e2e`) | Fake (`tests/fixtures/webllm-fake.ts`) | The app handles every kind of model response, including rare failure branches; UI behavior. Runs in CI. |
+| E2E (`npm run test:e2e`) | Fake (`tests/fixtures/webllm-fake.ts`) | The app handles every kind of model response, including rare failure branches; UI behavior. The Python tests also run against the minified build (project `built`), because sandbox code can pass in dev and break once bundled. Runs in CI. |
 | Real model (planned: `test:real`, `eval:style`) | Real Qwen on a GPU | The model actually behaves: check accuracy, rewrite quality, timing. Loose assertions. Runs on Ossie's Mac. |
 
 - Fake-model tests never prove model quality. Don't describe them as if they do.

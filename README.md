@@ -42,7 +42,7 @@ No Docker: the site is static files, and the model runs on the visitor's GPU ins
 | `npm run lint` | Code style check (ESLint); `npm run lint:fix` applies it |
 | `npm run docs` | Builds the docs site into `dist/docs/`; fails if anything is undocumented |
 | `npm test` | Unit tests (Vitest) |
-| `npm run test:e2e` | Browser tests (Playwright) against a fake model; no GPU needed |
+| `npm run test:e2e` | Browser tests (Playwright) against a fake model; no GPU needed. The Python tests also run against the minified build (`dist-e2e/`) |
 | `npm run check` | All of the above checks |
 
 First time running e2e tests: `npx playwright install chromium`.
@@ -74,7 +74,7 @@ src/
   storage.ts           localStorage save/load, plus migrations from older versions
   python/
     pythonRunner.ts    Runs Python in a worker with a time limit; turns results into CodeRun records
-    pythonWorker.ts    The worker: loads Pyodide from the app's own files, no network, no input()
+    sandbox.ts         The sandbox code runs in: a frame with no origin and a strict security policy, and the Pyodide worker inside it
 
   ui/                  The screen
     chatView.ts        Chat log: replies, live reasoning, facts table, token-probability view
@@ -123,7 +123,7 @@ A 1–2B model is a noisy judge, so it's measured: in dev mode (`?dev=1`) every 
 
 Settings, notes, and chat live in `localStorage`; model weights in the browser's Cache Storage; dev timings in IndexedDB. Nothing is sent anywhere after the model downloads.
 
-**Checking answers with tools:** after each answer, the app runs a short, fixed script (the app decides each step, not the model). (1) Python code blocks are run in the browser with [Pyodide](https://pyodide.org), in a background worker with no network access, no `input()`, and a 5-second limit; output appears under each block, with a ▶ Run button to run it again. If the code crashes, the model gets the error and rewrites the answer once. (2) Calculations written in the answer (`17 × 23 = 381`) are recomputed with a small safe parser; if one is wrong, the model gets the right numbers and rewrites the answer once. Fixes are never silent: the reply says what was corrected and keeps the first attempt. Pyodide's files are served with the app (`dist/pyodide/`, about 13 MB, downloaded on first use), never from a third-party server. Both checks can be turned off in Settings → Checking answers.
+**Checking answers with tools:** after each answer, the app runs a short, fixed script (the app decides each step, not the model). (1) Python code blocks are run in the browser with [Pyodide](https://pyodide.org), in a sandbox (a hidden frame with no origin of its own, whose security policy allows network requests only to the app's own Pyodide files, with the Pyodide worker inside it): no network, no access to the saved chat or the site's storage, no `input()`, and a 5-second limit; output appears under each block, with a ▶ Run button to run it again. If the code crashes, the model gets the error and rewrites the answer once. (2) Calculations written in the answer (`17 × 23 = 381`) are recomputed with a small safe parser; if one is wrong, the model gets the right numbers and rewrites the answer once. Fixes are never silent: the reply says what was corrected and keeps the first attempt. Pyodide's files are served with the app (`dist/pyodide/`, about 13 MB, downloaded on first use), never from a third-party server. Both checks can be turned off in Settings → Checking answers.
 
 **Long chats:** the model keeps nothing between questions, so each question is sent with as much of the chat as fits in the context window (16,384 tokens by default, up to 32,768; capped by the model and at 4,096 on phones and low-memory devices). Recent exchanges go in full, newest first, up to "History turns"; pasted text is only re-sent with the latest exchange. Exchanges that no longer fit are summarized by the model into a short running summary that's sent with each question, and up to two older exchanges that share words with the new question are brought back in full. A question too long to fit isn't sent; it goes back to the input box. Hover a reply's tag to see what was sent ("Context: …").
 

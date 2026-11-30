@@ -6,6 +6,11 @@ title: Changelog
 
 What changed, newest first. Dates are when the work was done.
 
+## 2026-11-30
+
+### Security
+- **Python from answers now runs in a real sandbox:** a hidden frame with no origin of its own, whose security policy allows network requests only to the app's own Python files, with the Python worker inside it. Before, code written to slip past the checks could send data out (through the cache API or a second worker) and could read or delete the site's other storage, such as downloaded models. A regression test keeps those escape attempts failing.
+
 ## 2026-11-29
 
 ### Added
