@@ -4,8 +4,87 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Computer Query</title>
+  <!-- Styles for the "browser not supported" message live here, not in styles.css, so they work even when the app's code can't load. -->
+  <style>
+    #unsupported { max-width: 560px; margin: 12vh auto 0; padding: 24px 28px; font: 15px/1.55 system-ui, -apple-system, sans-serif;
+      color: #dfe7ee; background: #121a22; border: 1px solid #2a3640; border-radius: 10px; }
+    #unsupported h1 { margin: 0 0 10px; font-size: 18px; letter-spacing: 0.04em; color: #5fd3c6; }
+    #unsupported p { margin: 8px 0; }
+    #unsupported a { color: #5fd3c6; }
+    #unsupported .why { color: #93a1ad; font-size: 13px; }
+    body.unsupported { background: #0b0f14; }
+    body.unsupported main, body.unsupported dialog { display: none !important; }
+  </style>
 </head>
 <body>
+<section id="unsupported" role="alert" hidden>
+  <h1>COMPUTER QUERY</h1>
+  <p id="unsupportedText">This browser can't run Computer Query.</p>
+  <p id="unsupportedFix">Use a recent version of <strong>Chrome</strong> or <strong>Edge</strong>, or <strong>Safari 26</strong> or later, on a computer.</p>
+  <p class="why" id="unsupportedWhy">Computer Query runs an AI model right on your computer's graphics chip, using a browser feature called WebGPU. Nothing is sent to a server.</p>
+</section>
+<script>
+  // Runs before the app, in old-style JavaScript every browser understands, so even a browser that
+  // can't load the app's code gets a message instead of a page stuck on "Starting…".
+  // The app calls window.cqUnsupported too, when its own device check finds no usable GPU.
+  (function ()
+  {
+    function safariVersion()
+    {
+      var ua = navigator.userAgent;
+      var m = /Version\/(\d+)(?:\.(\d+))?.*Safari\//.exec(ua);
+
+      return m && !/Chrome|Chromium|CriOS|Edg|Firefox|FxiOS/.test(ua) ? m[1] + (m[2] ? "." + m[2] : "") : null;
+    }
+
+    window.cqUnsupported = function (reason)
+    {
+      var safari = safariVersion();
+      var text = document.getElementById("unsupportedText");
+      var fix = document.getElementById("unsupportedFix");
+      var why = document.getElementById("unsupportedWhy");
+
+      if (reason === "no-gpu")
+      {
+        text.textContent = "WebGPU is available, but this browser couldn't find a graphics chip it can use.";
+        why.textContent = "This can happen on older or unsupported graphics hardware, in a virtual machine, or with Lockdown Mode on.";
+      }
+      else if (reason === "failed")
+      {
+        text.textContent = "This browser couldn't start Computer Query.";
+        why.textContent = "The app uses recent web features (WebGPU and modern JavaScript) that this browser version doesn't support.";
+      }
+      else
+      {
+        text.textContent = "This browser doesn't support WebGPU, which Computer Query needs.";
+      }
+
+      if (safari && parseFloat(safari) < 26)
+      {
+        fix.textContent = "You're using Safari " + safari + ". Update to Safari 26 or later (macOS 26 or iOS 26), or use a recent Chrome or Edge.";
+      }
+
+      document.body.className += " unsupported";
+      document.getElementById("unsupported").hidden = false;
+    };
+
+    // No WebGPU, or no modern JavaScript modules: say so right away.
+    if (!navigator.gpu || !("noModule" in document.createElement("script")))
+    {
+      window.cqUnsupported(navigator.gpu ? "failed" : "no-webgpu");
+
+      return;
+    }
+
+    // The app's code failed to load or start (for example, syntax this browser doesn't know).
+    window.addEventListener("error", function (event)
+    {
+      var fromApp = event.target && event.target.tagName === "SCRIPT";
+
+      if (!window.cqStarted && (fromApp || event.error instanceof SyntaxError)) window.cqUnsupported("failed");
+    }, true);
+  })();
+</script>
 <main>
   <header>
     <h1>COMPUTER QUERY<span class="dev-badge" id="devBadge" hidden>DEV</span></h1>

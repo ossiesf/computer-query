@@ -175,3 +175,15 @@ export type DeviceInfo =
     cores: number | undefined;
     mobile: boolean;
   };
+
+declare global
+{
+  /** Set up by the early browser check in index.html. */
+  interface Window
+  {
+    /** True once the app's code has loaded (main.ts). */
+    cqStarted?: boolean;
+    /** Shows the full-page "browser not supported" message: no WebGPU, no usable GPU, or the app failed to start. */
+    cqUnsupported?: (reason: "no-webgpu" | "no-gpu" | "failed") => void;
+  }
+}

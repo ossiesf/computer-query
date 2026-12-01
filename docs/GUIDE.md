@@ -12,7 +12,7 @@ Computer Query is a free AI assistant for learning that runs entirely in your br
 
 ## Getting started
 
-**What you need:** a desktop browser with WebGPU: Chrome or Edge (recent versions), or Safari 26 or later. If your browser can't run it, the page says so instead of loading.
+**What you need:** a desktop browser with WebGPU: Chrome or Edge (recent versions), or Safari 26 or later. If your browser can't run it, the page shows a message instead of the app, saying why (no WebGPU, no usable graphics chip, or a browser too old to run the app) and what to use instead. Older Safari versions are named, with the version to update to.
 
 **The first visit** downloads a model (about 0.4–3.4 GB depending on the model; the status line shows progress). After that it loads from your browser's storage in a few seconds, and works without the internet.
 
@@ -130,7 +130,8 @@ Nothing is sent to a server; there are no accounts and no analytics. Code run fr
 
 | Problem | Try |
 |---|---|
-| "WebGPU unavailable" | Use recent Chrome, Edge, or Safari 26+; check `chrome://gpu` shows WebGPU as hardware accelerated |
+| "This browser doesn't support WebGPU" or "couldn't start Computer Query" | Use recent Chrome or Edge, or Safari 26 or later (macOS 26 / iOS 26). In Chrome, check that `chrome://gpu` shows WebGPU as hardware accelerated |
+| "couldn't find a graphics chip it can use" | The browser has WebGPU but can't use this computer's GPU: try another browser, update the graphics drivers, or turn off Lockdown Mode (Safari) |
 | Load fails or the tab crashes | Pick a smaller model, or lower the context window in Settings |
 | Long pause before the first word | Normal for long chats and with Think on; turn Think off for quick questions, or use Clear chat |
 | Code says "Not run: Python didn't load" | Reload the page. Running the app yourself? Run `npm install` (Python comes with the app's packages) |

@@ -8,6 +8,9 @@ What changed, newest first. Dates are when the work was done.
 
 ## 2026-11-30
 
+### Added
+- **"Browser not supported" message.** A browser without WebGPU, without a usable graphics chip, or too old to run the app's code now gets a full-page message saying why and what to use instead (older Safari versions are named, with the version to update to), instead of a page stuck on "Starting…" or a status line. The check is in the page itself, so it works even when the app's code can't load.
+
 ### Security
 - **Python from answers now runs in a real sandbox:** a hidden frame with no origin of its own, whose security policy allows network requests only to the app's own Python files, with the Python worker inside it. Before, code written to slip past the checks could send data out (through the cache API or a second worker) and could read or delete the site's other storage, such as downloaded models. A regression test keeps those escape attempts failing.
 

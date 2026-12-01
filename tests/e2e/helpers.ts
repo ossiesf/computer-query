@@ -9,6 +9,10 @@ export interface FakeGpu
   mobile?: boolean;
   /** Pretend WebGPU is missing entirely. */
   none?: boolean;
+  /** WebGPU exists, but no usable graphics chip (requestAdapter returns null). */
+  noAdapter?: boolean;
+  /** Pretend to be this browser (navigator.userAgent), e.g. an older Safari. */
+  userAgent?: string;
 }
 
 export interface Setup
@@ -60,7 +64,9 @@ export async function setup(page: Page, options: Setup = {}): Promise<void>
       info: { vendor: "fake", architecture: "test" },
     };
 
-    Object.defineProperty(navigator, "gpu", { value: gpu.none ? undefined : { requestAdapter: async () => adapter } });
+    Object.defineProperty(navigator, "gpu", { value: gpu.none ? undefined : { requestAdapter: async () => (gpu.noAdapter ? null : adapter) } });
+
+    if (gpu.userAgent) Object.defineProperty(navigator, "userAgent", { value: gpu.userAgent });
     Object.defineProperty(navigator, "deviceMemory", { value: gpu.ramGB });
     Object.defineProperty(navigator, "userAgentData", { value: { mobile: gpu.mobile ?? false } });
   }, { o: options, ...seed });

@@ -157,6 +157,9 @@ export class App
       this.picker.setDisabled(true);
       this.setStatus("WebGPU unavailable in this browser. Use a current Chrome, Edge, or Safari 26+ on a device with a supported GPU.");
 
+      // The full-page message from index.html: no WebGPU at all, or WebGPU without a usable graphics chip.
+      window.cqUnsupported?.(navigator.gpu ? "no-gpu" : "no-webgpu");
+
       return;
     }
 
