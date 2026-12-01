@@ -9,6 +9,8 @@ What changed, newest first. Dates are when the work was done.
 ## 2026-11-30
 
 ### Added
+- **Thinking sampling:** with Think on, requests use Qwen's recommended reasoning settings (temperature 0.6, top-p 0.95; its model card warns that greedy decoding causes endless repetition while thinking), unless you've changed Temperature or Top-p.
+- **Temperature warning:** above 1.2 the slider warns that small models start writing nonsense.
 - **Restore defaults** at the top of Settings (asks once): every setting back to its default; notes, chat and downloaded models kept.
 - **"Browser not supported" message.** A browser without WebGPU, without a usable graphics chip, or too old to run the app's code now gets a full-page message saying why and what to use instead (older Safari versions are named, with the version to update to), instead of a page stuck on "Starting…" or a status line. The check is in the page itself, so it works even when the app's code can't load.
 

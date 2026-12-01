@@ -136,3 +136,32 @@ test("reasoning streams into its own area as it's written, then collapses when t
   await expect(reasoning).not.toHaveAttribute("open", "");
   await expect(reasoning.locator("summary")).toHaveText(/^Reasoning \(\d+ words\)$/);
 });
+
+test("with Think on, Qwen's recommended thinking sampling is sent unless you've changed the sliders", async ({ page }) =>
+{
+  const sent = async (): Promise<{ temperature?: number; top_p?: number }> =>
+    page.evaluate(() => (window as unknown as { __fakeLLMRequests: { temperature?: number; top_p?: number; stream?: boolean }[] }).__fakeLLMRequests.filter((r) => r.stream).at(-1)!);
+
+  await setup(page, { replies: ["One.", "Two.", "Three."] });
+  await page.goto("/");
+  await page.locator("#thinkButton").click();
+  await modelReady(page, "Qwen3-1.7B");
+  await send(page, "Think about this");
+  await expect(lastMessage(page)).toContainText("One.");
+  expect(await sent()).toMatchObject({ temperature: 0.6, top_p: 0.95 });
+
+  // Think off: the usual defaults.
+  await page.locator("#thinkButton").click();
+  await send(page, "And this");
+  await expect(lastMessage(page)).toContainText("Two.");
+  expect(await sent()).toMatchObject({ temperature: 0.3, top_p: 0.9 });
+
+  // Your own temperature is respected even with Think on.
+  await page.locator("#thinkButton").click();
+  await page.locator("#settingsButton").click();
+  await page.locator("#slider-temperature").fill("0.5");
+  await page.locator("#closeSettings").click();
+  await send(page, "And again");
+  await expect(lastMessage(page)).toContainText("Three.");
+  expect(await sent()).toMatchObject({ temperature: 0.5, top_p: 0.9 });
+});

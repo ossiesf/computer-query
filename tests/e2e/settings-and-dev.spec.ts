@@ -178,3 +178,25 @@ test("Restore defaults puts every setting back after one confirm, and keeps note
   await page.locator("#settingsButton").click();
   await expect(page.locator("#slider-temperature-value")).toHaveText("0.3");
 });
+
+test("a temperature past 1.2 shows a warning under the slider, which goes away when it's lowered", async ({ page }) =>
+{
+  await setup(page);
+  await page.goto("/");
+  await page.locator("#settingsButton").click();
+
+  const warning = page.locator("#slider-temperature-warning");
+
+  await expect(warning).toBeHidden();
+  await page.locator("#slider-temperature").fill("1.5");
+  await expect(warning).toBeVisible();
+  await expect(warning).toContainText("Small models start writing nonsense above about 1.2");
+  await page.locator("#slider-temperature").fill("1.2");
+  await expect(warning).toBeHidden();
+
+  // Still warned after a reload with a high value saved.
+  await page.locator("#slider-temperature").fill("1.9");
+  await page.reload();
+  await page.locator("#settingsButton").click();
+  await expect(warning).toBeVisible();
+});

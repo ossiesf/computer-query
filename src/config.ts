@@ -135,6 +135,13 @@ User: Do you think I'm smart?
 Assistant: This system does not form opinions about users. Queries on any subject may be entered.`,
 ];
 
+/**
+ * Qwen3's recommended sampling with thinking on (its model card: temperature 0.6, top-p 0.95, never
+ * 0, which causes endless repetition). Used instead of the defaults when Think is on, unless you've
+ * changed Temperature or Top-p yourself.
+ */
+export const THINKING_SAMPLING = { temperature: 0.6, top_p: 0.95 } as const;
+
 export const SAMPLING_DEFAULTS: SamplingSettings = {
   temperature: 0.3,
   top_p: 0.9,
@@ -181,11 +188,16 @@ export interface SliderSpec
   max: number;
   step: number;
   help: string;
+  /** Above this value, a warning appears under the slider. */
+  warnAbove?: number;
+  /** The warning shown above `warnAbove`. */
+  warning?: string;
 }
 
 export const SLIDERS: readonly SliderSpec[] = [
   { key: "temperature", label: "Temperature", min: 0, max: 2, step: 0.05,
-    help: "Randomness. 0 = always pick the most likely next token (repeatable). Higher = more varied wording and more mistakes. Above ~1.2 small models start rambling." },
+    help: "Randomness. 0 = always pick the most likely next token (repeatable, but small models can get stuck repeating themselves). Higher = more varied wording and more mistakes. With Think on and Temperature and Top-p at their defaults, Qwen's recommended thinking settings are used instead (temperature 0.6, top-p 0.95).",
+    warnAbove: 1.2, warning: "⚠ Small models start writing nonsense above about 1.2: mixed languages, code fragments, junk. Try it to see why; Restore defaults puts it back." },
   { key: "top_p", label: "Top-p", min: 0.05, max: 1, step: 0.05,
     help: "Only sample from the smallest set of tokens whose probabilities add up to p. Lower = narrower, safer word choice. Has little effect when temperature is 0." },
   { key: "max_tokens", label: "Max tokens", min: 16, max: 2048, step: 16,

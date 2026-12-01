@@ -506,7 +506,7 @@ export class App
   {
     const pending = this.chat.pending(() => this.model.interrupt());
     const thinking = this.thinkingForRequest();
-    const params = samplingParams(this.settings);
+    const params = samplingParams(this.settings, Boolean(thinking));
 
     // Reasoning shares the token limit with the answer, so give it its own budget.
     if (thinking) params.max_tokens += THINKING_TOKEN_BUDGET;

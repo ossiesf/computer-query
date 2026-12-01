@@ -84,6 +84,15 @@ describe("samplingParams", () =>
     expect(samplingParams({ ...DEFAULT_SETTINGS, seed: "" })).not.toHaveProperty("seed");
     expect(samplingParams({ ...DEFAULT_SETTINGS, seed: "42" }).seed).toBe(42);
   });
+
+  it("uses Qwen's thinking settings with Think on, but only while Temperature and Top-p are at their defaults", () =>
+  {
+    expect(samplingParams(DEFAULT_SETTINGS, false)).toMatchObject({ temperature: 0.3, top_p: 0.9 });
+    expect(samplingParams(DEFAULT_SETTINGS, true)).toMatchObject({ temperature: 0.6, top_p: 0.95 });
+    // Your own values always win.
+    expect(samplingParams({ ...DEFAULT_SETTINGS, temperature: 0.5 }, true)).toMatchObject({ temperature: 0.5, top_p: 0.9 });
+    expect(samplingParams({ ...DEFAULT_SETTINGS, top_p: 0.7 }, true)).toMatchObject({ temperature: 0.3, top_p: 0.7 });
+  });
 });
 
 describe("LoadTimer", () =>

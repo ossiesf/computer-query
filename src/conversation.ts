@@ -4,7 +4,7 @@
  * @module
  */
 import { messageForModel } from "./attachments";
-import { ANSWER_REMINDER, SHIP_COMPUTER_PROMPT } from "./config";
+import { ANSWER_REMINDER, SAMPLING_DEFAULTS, SHIP_COMPUTER_PROMPT, THINKING_SAMPLING } from "./config";
 import type { PreviousTurn } from "./respond";
 import type { ChatEntry, ChatMessage, Settings } from "./types";
 
@@ -85,12 +85,18 @@ export interface SamplingParams
   seed?: number;
 }
 
-/** Sampling settings for a request; the seed is only sent when it's a whole number. */
-export function samplingParams(settings: Settings): SamplingParams
+/**
+ * Sampling settings for a request; the seed is only sent when it's a whole number. With `thinking`
+ * on and Temperature and Top-p still at their defaults, Qwen's recommended thinking values are used
+ * (`THINKING_SAMPLING`); values you set yourself are always respected.
+ */
+export function samplingParams(settings: Settings, thinking = false): SamplingParams
 {
+  const atDefaults = settings.temperature === SAMPLING_DEFAULTS.temperature && settings.top_p === SAMPLING_DEFAULTS.top_p;
+  const { temperature, top_p } = thinking && atDefaults ? THINKING_SAMPLING : settings;
   const params: SamplingParams = {
-    temperature: settings.temperature,
-    top_p: settings.top_p,
+    temperature,
+    top_p,
     max_tokens: settings.max_tokens,
     frequency_penalty: settings.frequency_penalty,
     presence_penalty: settings.presence_penalty,

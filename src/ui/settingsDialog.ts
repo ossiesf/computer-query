@@ -3,7 +3,7 @@
  *
  * @module
  */
-import { SAMPLING_DEFAULTS, SHIP_COMPUTER_PROMPT, SLIDERS } from "../config";
+import { SAMPLING_DEFAULTS, SHIP_COMPUTER_PROMPT, SLIDERS, type SliderSpec } from "../config";
 import type { Settings } from "../types";
 import { byId, confirmOnSecondClick, el } from "./widgets";
 
@@ -112,6 +112,7 @@ export class SettingsDialog
     {
       byId<HTMLInputElement>(`slider-${slider.key}`).value = String(s[slider.key]);
       byId(`slider-${slider.key}-value`).textContent = String(s[slider.key]);
+      this.updateWarning(slider);
     }
 
     byId<HTMLInputElement>("seed").value = s.seed;
@@ -199,6 +200,12 @@ export class SettingsDialog
     byId("deleteModelButton").addEventListener("click", () => this.actions.deleteModel());
   }
 
+  /** Shows a slider's warning while its value is past `warnAbove`. */
+  private updateWarning(slider: SliderSpec): void
+  {
+    byId(`slider-${slider.key}-warning`).hidden = slider.warnAbove === undefined || this.settings()[slider.key] <= slider.warnAbove;
+  }
+
   /** Creates the sampling sliders from SLIDERS in config.ts. */
   private buildSliders(): void
   {
@@ -223,10 +230,18 @@ export class SettingsDialog
       {
         this.settings()[slider.key] = Number(input.value);
         value.textContent = input.value;
+        this.updateWarning(slider);
         this.actions.changed("other");
       });
 
-      row.append(label, input, el("div", { className: "help", text: slider.help }));
+      // A warning that appears past a risky value (e.g. temperature above 1.2).
+      const warning = el("div", { className: "slider-warning", text: slider.warning ?? "" });
+
+      warning.id = `slider-${slider.key}-warning`;
+      warning.setAttribute("role", "status");
+      warning.hidden = true;
+
+      row.append(label, input, warning, el("div", { className: "help", text: slider.help }));
       container.append(row);
     }
   }

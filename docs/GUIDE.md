@@ -50,7 +50,7 @@ Paste something long (1,000+ characters or 15+ lines) and it becomes a **chip** 
 
 ### Think (Qwen3 models)
 
-The **Think** button under the input makes the model reason before answering. The reasoning streams into its own area above the answer as it's written, then collapses to "Reasoning (N words)"; click it to read it again. Thinking makes answers better on hard questions and slower on all of them. Clicking Think with a model that can't reason switches to Qwen3 1.7B.
+The **Think** button under the input makes the model reason before answering. The reasoning streams into its own area above the answer as it's written, then collapses to "Reasoning (N words)"; click it to read it again. Thinking makes answers better on hard questions and slower on all of them. With Think on, the app uses Qwen's recommended sampling for reasoning (temperature 0.6, top-p 0.95) unless you've changed those sliders yourself. Clicking Think with a model that can't reason switches to Qwen3 1.7B.
 
 ---
 
@@ -81,7 +81,7 @@ The model has no memory of its own: each question is sent with as much of the ch
 
 ## Settings
 
-Open **Settings** (top right). **Restore defaults** (top of Settings, asks once) puts every setting back to how it started, including the model menu (Auto); your notes, chat and downloaded models are kept. Handy after experimenting with sampling: a high temperature makes small models write nonsense.
+Open **Settings** (top right). **Restore defaults** (top of Settings, asks once) puts every setting back to how it started, including the model menu (Auto); your notes, chat and downloaded models are kept. Handy after experimenting with sampling: past a temperature of about 1.2 small models write nonsense, and the slider shows a warning there.
 
 | Section | What's there |
 |---|---|
