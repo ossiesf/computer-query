@@ -81,7 +81,7 @@ The model has no memory of its own: each question is sent with as much of the ch
 
 ## Settings
 
-Open **Settings** (top right).
+Open **Settings** (top right). **Restore defaults** (top of Settings, asks once) puts every setting back to how it started, including the model menu (Auto); your notes, chat and downloaded models are kept. Handy after experimenting with sampling: a high temperature makes small models write nonsense.
 
 | Section | What's there |
 |---|---|

@@ -142,3 +142,39 @@ test("outside dev mode there are no label buttons", async ({ page }) =>
   await expect(fact(lastMessage(page), "Style")).toHaveText("ok");
   await expect(page.locator(".label-row")).toHaveCount(0);
 });
+
+test("Restore defaults puts every setting back after one confirm, and keeps notes and the chat", async ({ page }) =>
+{
+  await setup(page, { settings: {}, replies: ["An answer."] });
+  await page.goto("/");
+  await modelReady(page);
+  await send(page, "A question");
+  await expect(lastMessage(page)).toContainText("An answer.");
+
+  // Change a few things, and add a note.
+  await page.locator("#settingsButton").click();
+  await page.locator("#slider-temperature").fill("1.8");
+  await page.locator("#checkMath").uncheck();
+  await page.locator("#noteInput").fill("Studying biology");
+  await page.locator("#addNote").click();
+
+  // The first click asks; the second restores.
+  const restore = page.locator("#restoreDefaults");
+
+  await restore.click();
+  await expect(restore).toHaveText("Confirm restore");
+  await expect(page.locator("#slider-temperature-value")).toHaveText("1.8");
+  await restore.click();
+
+  await expect(page.locator("#slider-temperature-value")).toHaveText("0.3");
+  await expect(page.locator("#checkMath")).toBeChecked();
+  await expect(page.locator("#notes")).toContainText("Studying biology");
+  await expect(page.locator("#status")).toContainText("Settings restored to defaults");
+
+  // Saved: still the defaults after a reload, and the chat is still there.
+  await page.reload();
+  await modelReady(page);
+  await expect(lastMessage(page)).toContainText("An answer.");
+  await page.locator("#settingsButton").click();
+  await expect(page.locator("#slider-temperature-value")).toHaveText("0.3");
+});

@@ -9,6 +9,7 @@ What changed, newest first. Dates are when the work was done.
 ## 2026-11-30
 
 ### Added
+- **Restore defaults** at the top of Settings (asks once): every setting back to its default; notes, chat and downloaded models kept.
 - **"Browser not supported" message.** A browser without WebGPU, without a usable graphics chip, or too old to run the app's code now gets a full-page message saying why and what to use instead (older Safari versions are named, with the version to update to), instead of a page stuck on "Starting…" or a status line. The check is in the page itself, so it works even when the app's code can't load.
 
 ### Security

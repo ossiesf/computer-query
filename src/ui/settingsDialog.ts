@@ -31,6 +31,8 @@ export interface SettingsActions
   clearChat(): void;
   /** Reset settings, notes and chat (models kept). */
   resetData(): void;
+  /** Put every setting back to its default; notes, chat and models are kept. */
+  restoreDefaults(): void;
 }
 
 type BooleanSetting = {
@@ -309,6 +311,7 @@ export class SettingsDialog
     });
     confirmOnSecondClick(byId<HTMLButtonElement>("clearChat"), "Confirm clear", () => this.actions.clearChat());
     byId("resetData").addEventListener("click", () => this.actions.resetData());
+    confirmOnSecondClick(byId<HTMLButtonElement>("restoreDefaults"), "Confirm restore", () => this.actions.restoreDefaults());
   }
 }
 

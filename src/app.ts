@@ -7,7 +7,7 @@ import { checkAnswer, pythonBlocks, withEdits, type CheckedAnswer } from "./chec
 import { PythonRunner } from "./python/pythonRunner";
 import { describeContext, effectiveContext, packContext, updateDigest, type ContextChoice, type PackOutcome, type PackResult } from "./context";
 import { messageForModel, type Attachment } from "./attachments";
-import { APP_VERSION, MODEL_FAMILIES, THINKING_TOKEN_BUDGET } from "./config";
+import { APP_VERSION, DEFAULT_SETTINGS, MODEL_FAMILIES, THINKING_TOKEN_BUDGET } from "./config";
 import { helpText, parseInput, type CommandName } from "./commands";
 import { buildMessages, buildSystemPrompt, lastAnsweredTurn, questionForModel, samplingParams } from "./conversation";
 import { describeDevice } from "./device";
@@ -124,6 +124,7 @@ export class App
       importData: (file) => void this.importData(file),
       clearChat: () => this.clearChat(),
       resetData: () => this.resetData(),
+      restoreDefaults: () => this.restoreDefaults(),
     });
 
     // Header button: asks once, then clears the chat and the ↑ history.
@@ -940,6 +941,13 @@ export class App
     clearSavedState();
     this.state = freshState();
     this.afterStateReplaced("Settings, notes, and chat cleared. Downloaded models kept.");
+  }
+
+  /** Puts every setting back to its default; keeps notes, chat, and downloaded models. */
+  private restoreDefaults(): void
+  {
+    this.state.settings = { ...DEFAULT_SETTINGS };
+    this.afterStateReplaced("Settings restored to defaults. Notes, chat, and downloaded models kept.");
   }
 
   /** After an import or reset: redraws everything, reloads the model if needed, and reports `message`. */
