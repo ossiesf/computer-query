@@ -40,6 +40,8 @@ export interface ForwardResult
 {
   /** One array per hidden layer, after ReLU (0 = the neuron stayed off). */
   hidden: Float32Array[];
+  /** Every layer's weighted sums plus bias, before ReLU or softmax (layer 1 first, the output scores last). */
+  sums: Float32Array[];
   /** One probability per digit, adding up to 1. */
   probabilities: Float32Array;
   /** The most likely digit. */
@@ -50,22 +52,27 @@ export interface ForwardResult
 export function forward(net: NetworkFile, input: ArrayLike<number>): ForwardResult
 {
   const hidden: Float32Array[] = [];
+  const sums: Float32Array[] = [];
   let values = Float32Array.from(input);
 
   net.layers.forEach((layer, index) =>
   {
     const isLast = index === net.layers.length - 1;
     const out = new Float32Array(layer.biases.length);
+    const sum = new Float32Array(layer.biases.length);
 
     for (let o = 0; o < out.length; o++)
     {
-      let sum = layer.biases[o];
+      let total = layer.biases[o];
       const row = layer.weights[o];
 
-      for (let i = 0; i < values.length; i++) sum += row[i] * values[i];
+      for (let i = 0; i < values.length; i++) total += row[i] * values[i];
 
-      out[o] = isLast ? sum : Math.max(0, sum);
+      sum[o] = total;
+      out[o] = isLast ? total : Math.max(0, total);
     }
+
+    sums.push(sum);
 
     if (!isLast) hidden.push(out);
 
@@ -74,7 +81,36 @@ export function forward(net: NetworkFile, input: ArrayLike<number>): ForwardResu
 
   const probabilities = softmax(values);
 
-  return { hidden, probabilities, prediction: argMax(probabilities) };
+  return { hidden, sums, probabilities, prediction: argMax(probabilities) };
+}
+
+/** One connection's share of a neuron's sum right now: the incoming signal times the weight. */
+export interface Contribution
+{
+  /** Which neuron in the layer before. */
+  from: number;
+  weight: number;
+  /** `weight` × the incoming neuron's value: positive pushes this neuron on, negative pushes it off. */
+  amount: number;
+}
+
+/**
+ * Every incoming connection of neuron `neuron` in layer `layer` (0 = first hidden layer), with what
+ * each adds to its sum for `inputs` (the previous layer's values), strongest first.
+ */
+export function incoming(net: NetworkFile, layer: number, neuron: number, inputs: ArrayLike<number>): Contribution[]
+{
+  const row = net.layers[layer].weights[neuron];
+
+  return row
+    .map((weight, from) => ({ from, weight, amount: weight * inputs[from] }))
+    .sort((a, b) => Math.abs(b.amount) - Math.abs(a.amount) || Math.abs(b.weight) - Math.abs(a.weight));
+}
+
+/** The values going into layer `layer`: the input pixels for layer 0, else the previous hidden layer. */
+export function layerInputs(input: ArrayLike<number>, result: ForwardResult, layer: number): ArrayLike<number>
+{
+  return layer === 0 ? input : result.hidden[layer - 1];
 }
 
 /** Turns scores into probabilities that add up to 1 (shifted by the maximum, so large scores don't overflow). */

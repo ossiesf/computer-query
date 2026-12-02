@@ -15,7 +15,7 @@
     </nav>
   </header>
 
-  <p class="intro">Draw a digit. A small neural network reads it and you can watch each layer respond. It runs right here in your browser, on the CPU: no model download needed.</p>
+  <p class="intro">Draw a digit. A small neural network reads it: watch the signal flow from your pixels through two layers of neurons to an answer. It runs right here in your browser, on the CPU: no model download needed.</p>
 
   <div class="network" id="network">
     <section class="pad-area">
@@ -24,29 +24,38 @@
         <button id="clearPad" type="button" disabled>Clear</button>
         <button id="sampleDigit" type="button" disabled title="Draw a real handwritten digit from the MNIST test set">Try a test digit</button>
       </div>
-      <div class="seen">
-        <canvas id="seen" width="28" height="28" aria-label="What the network sees"></canvas>
-        <p class="help">What the network sees: your drawing cropped, shrunk to 28×28 pixels and centered, the way its training images were. Each pixel is one of its 784 inputs.</p>
-      </div>
+      <p class="prediction" id="prediction" aria-live="polite">Loading the network…</p>
+      <details class="explain" open>
+        <summary>What are weights?</summary>
+        <p>Every line in the diagram is a <strong>weight</strong>: a number the network learned during training. A neuron multiplies each incoming value by its weight, adds them up with its <strong>bias</strong> (one more learned number), and passes the total on if it's positive (otherwise it stays off).</p>
+        <p><span class="pos">Teal</span> lines have positive weights: signal along them pushes the next neuron on. <span class="neg">Coral</span> lines have negative weights and push it off. A line glows when it's carrying signal right now (weight × the value flowing in).</p>
+        <p>Training is the search for weights that give right answers: show the network a digit, measure how wrong it was, and nudge every weight slightly in the direction that would have been less wrong. Repeat 60,000 digits × 8 rounds.</p>
+      </details>
     </section>
 
-    <section class="layers" aria-live="polite">
-      <p class="prediction" id="prediction">Loading the network…</p>
-      <div class="layer">
-        <h2>Hidden layer 1 <span>32 neurons</span></h2>
-        <div class="neurons" id="hidden0"></div>
-        <p class="help">Each neuron adds up all 784 pixels, each times its own learned weight, and lights up when the total is positive. Early neurons tend to respond to strokes in particular places.</p>
+    <section class="diagram-area">
+      <div class="diagram" id="diagram">
+        <canvas class="wires" id="wires" aria-hidden="true"></canvas>
+        <div class="col col-input">
+          <h2>Input <span>784 pixels</span></h2>
+          <canvas id="seen" width="28" height="28" aria-label="What the network sees"></canvas>
+          <p class="help">Your drawing, shrunk to 28×28 and centered, like its training images.</p>
+        </div>
+        <div class="col"><h2>Layer 1 <span>32</span></h2><div class="neurons" id="hidden0"></div></div>
+        <div class="col"><h2>Layer 2 <span>16</span></h2><div class="neurons" id="hidden1"></div></div>
+        <div class="col col-output"><h2>Output <span>10</span></h2><div class="outputs" id="outputs"></div></div>
       </div>
-      <div class="layer">
-        <h2>Hidden layer 2 <span>16 neurons</span></h2>
-        <div class="neurons" id="hidden1"></div>
-        <p class="help">The same, but its inputs are layer 1's neurons: it combines strokes into larger shapes.</p>
-      </div>
-      <div class="layer">
-        <h2>Output <span>10 neurons, one per digit</span></h2>
-        <div class="outputs" id="outputs"></div>
-        <p class="help">The scores are turned into probabilities that add up to 100%. The biggest one is the answer.</p>
-      </div>
+      <p class="help hint">Click any neuron to see its weights.</p>
+      <section class="inspect" id="inspect" aria-live="polite" hidden>
+        <h2 id="inspectTitle"></h2>
+        <div class="inspect-body">
+          <canvas id="weightMap" width="28" height="28" aria-label="This neuron's weights as a 28×28 picture" hidden></canvas>
+          <div>
+            <p id="inspectText"></p>
+            <ol class="top-inputs" id="topInputs"></ol>
+          </div>
+        </div>
+      </section>
     </section>
   </div>
 

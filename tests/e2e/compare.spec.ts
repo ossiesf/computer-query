@@ -51,7 +51,7 @@ test("conversation: A and B take turns for the chosen number of turns, each seei
   await page.locator("#turns").dispatchEvent("change");
   await page.getByRole("button", { name: "Start" }).click();
 
-  await expect(page.locator("#cmpStatus")).toHaveText("Done: 4 turns.");
+  await expect(page.locator("#cmpStatus")).toHaveText(/^Done: 4 turns with /);
   await expect(page.locator(".turn")).toHaveCount(4);
   await expect(page.locator(".turn .who")).toHaveText(["A · defaults", "B · your settings", "A · defaults", "B · your settings"]);
 
@@ -102,4 +102,25 @@ test("without WebGPU, Compare says so and points to the Network page", async ({ 
   await page.goto("/compare.html");
   await expect(page.locator("#cmpStatus")).toContainText("Compare needs WebGPU");
   await expect(page.getByRole("button", { name: "Ask both" })).toBeDisabled();
+});
+
+test("the model is always shown, and picking another one here doesn't change the chat's", async ({ page }) =>
+{
+  await setup(page, { replies: ["One.", "Two."] });
+  await openCompare(page);
+
+  const menu = page.locator("#cmpModel");
+
+  await expect(menu.locator("option:checked")).toHaveText(/^Same as chat: Qwen2\.5 1\.5B/);
+  await menu.selectOption("qwen3_17b");
+  await expect(page.locator("#cmpStatus")).toHaveText("Ready: Qwen3 1.7B.");
+  await page.locator("#question").fill("Hi");
+  await page.getByRole("button", { name: "Ask both" }).click();
+  await expect(page.locator("#colB .facts")).toContainText("Qwen3 1.7B");
+
+  // Remembered on this page; the chat still uses its own choice.
+  await page.reload();
+  await expect(menu).toHaveValue("qwen3_17b");
+  await page.goto("/");
+  await expect(page.locator("#modelPicker")).toHaveValue("auto");
 });

@@ -67,6 +67,8 @@ describe("cleanCompareSettings", () =>
   it("fills in defaults, clamps out-of-range values, and drops nonsense", () =>
   {
     expect(cleanCompareSettings(undefined)).toEqual(COMPARE_DEFAULTS);
+    expect(cleanCompareSettings({ model: "qwen3_17b" }).model).toBe("qwen3_17b");
+    expect(cleanCompareSettings({ model: "gpt-9" }).model).toBe("chat");
     expect(cleanCompareSettings({ b: { temperature: 9, systemPrompt: 5, thinking: "yes" }, turns: 50, bicker: true })).toEqual({
       ...COMPARE_DEFAULTS,
       b: { ...SPEAKER_DEFAULTS, temperature: 2 },

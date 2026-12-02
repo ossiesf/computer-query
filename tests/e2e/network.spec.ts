@@ -62,3 +62,54 @@ test("the chat links to the Network page and back", async ({ page }) =>
   await page.getByRole("link", { name: "← Chat" }).click();
   await expect(page.locator("#input")).toBeVisible();
 });
+
+/** How bright the connection lines are overall (sum of alpha on the wires canvas). */
+async function wireBrightness(page: Page): Promise<number>
+{
+  return page.locator("#wires").evaluate((canvas: HTMLCanvasElement) =>
+  {
+    const data = canvas.getContext("2d")!.getImageData(0, 0, canvas.width, canvas.height).data;
+    let total = 0;
+
+    for (let i = 3; i < data.length; i += 4) total += data[i];
+
+    return total;
+  });
+}
+
+test("the connections are drawn, and light up when signal flows through them", async ({ page }) =>
+{
+  await page.goto("/network.html");
+  await expect(page.locator("#prediction")).toHaveText("Draw a digit to start.");
+
+  const idle = await wireBrightness(page);
+
+  expect(idle).toBeGreaterThan(0); // faint lines for every weight, even with nothing drawn
+  await draw(page, [[140, 40], [140, 240]]);
+  await expect(page.locator("#prediction")).toHaveText(/^Looks like a 1/);
+  await expect.poll(() => wireBrightness(page)).toBeGreaterThan(idle * 1.5);
+});
+
+test("clicking a neuron shows its weights: a 28×28 picture for layer 1, the biggest contributions for later layers", async ({ page }) =>
+{
+  await page.goto("/network.html");
+  await expect(page.locator("#prediction")).toHaveText("Draw a digit to start.");
+  await expect(page.locator("#inspect")).toBeHidden();
+
+  await page.getByRole("button", { name: "Layer 1, neuron 5" }).click();
+  await expect(page.locator("#inspectTitle")).toHaveText("Layer 1, neuron 5");
+  await expect(page.locator("#weightMap")).toBeVisible();
+  await expect(page.locator("#inspectText")).toContainText("784 weights, one per pixel");
+
+  await draw(page, [[140, 40], [140, 240]]);
+  await page.getByRole("button", { name: "Output for 1" }).click();
+  await expect(page.locator("#inspectTitle")).toHaveText("Output neuron for 1");
+  await expect(page.locator("#weightMap")).toBeHidden();
+  await expect(page.locator("#inspectText")).toContainText("16 incoming weights");
+  await expect(page.locator("#topInputs li")).toHaveCount(5);
+  await expect(page.locator("#topInputs li").first()).toContainText(/layer 2 neuron \d+: weight -?\d\.\d\d × value \d+\.\d\d = [+-]\d/);
+
+  // Clicking it again closes the inspector.
+  await page.getByRole("button", { name: "Output for 1" }).click();
+  await expect(page.locator("#inspect")).toBeHidden();
+});

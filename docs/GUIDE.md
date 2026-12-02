@@ -150,16 +150,18 @@ Nothing is sent to a server; there are no accounts and no analytics. Code run fr
 - **Conversation:** give a topic and a number of turns (2–10); A and B take turns, each replying to the other. **Stop** ends it early.
 - **Bicker mode** (Conversation only, off by default): they become Ada and Bix, two stubborn, playful characters who disagree with each other. They're told to argue about the topic, never insult anyone. Small models often end up agreeing anyway.
 
-Both use one model, so answers come one after the other. To compare a different model, pick it in the chat's model menu first.
+The **Model** menu at the top shows which model is loaded. It starts on the chat's model ("Same as chat: …"); picking another loads it for this page only, so the chat keeps its own choice. Each answer's facts name the model too. Both speakers use the same model, so answers come one after the other.
 
 ---
 
 ## Inside a network
 
-**Network** (top of the chat) opens a page where you draw a digit (0–9) and watch a small neural network read it:
-- **What the network sees:** your drawing cropped, shrunk to 28×28 pixels and centered, the way its training images were.
-- **Hidden layers:** 32, then 16 neurons, each lighting up by how strongly it responds. A dashed circle is a neuron that stayed off.
-- **Output:** a bar per digit with its probability; the biggest is the answer.
+**Network** (top of the chat) opens a page where you draw a digit (0–9) and watch a small neural network read it, drawn left to right:
+- **Input:** your drawing cropped, shrunk to 28×28 pixels and centered, the way its training images were. Each pixel is one input.
+- **Layer 1 and Layer 2** (32 and 16 neurons) and the **Output** (one neuron per digit, with its probability). A neuron lights up by how strongly it responds; a dashed one stayed off.
+- **The lines are the weights**, the numbers the network learned. Teal lines have positive weights (they push the next neuron on), coral lines negative (they push it off). A line glows when it's carrying signal right now. When you lift the pen, a pulse travels through the layers.
+- **Click any neuron to see its weights.** For a layer-1 neuron, its 784 weights are drawn as a 28×28 picture of what it looks for; for later layers, its incoming lines are highlighted and its biggest contributions are listed (weight × value), with its bias.
+- **What are weights?** next to the pad explains weights, biases and training in a few lines.
 
 **Try a test digit** draws a real handwritten digit from the MNIST test set. The network was trained on MNIST's 60,000 handwritten digits (about 96% correct on its test set) and has about 26,000 weights, tiny next to a language model, which is why every neuron fits on screen. It runs on your computer's processor, so this page works in any browser, even one that can't run the chat.
 

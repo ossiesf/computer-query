@@ -9,6 +9,8 @@ What changed, newest first. Dates are when the work was done.
 ## 2026-12-02
 
 ### Added
+- **Network page, rebuilt as a diagram:** input → layer 1 → layer 2 → output, left to right, with a line for every weight (teal positive, coral negative) that glows with the signal it's carrying as you draw, a pulse through the layers when you lift the pen, and a neuron inspector (click a neuron: a 28×28 picture of a layer-1 neuron's weights, or a later neuron's biggest contributions and bias). Plus a short "What are weights?" explanation.
+- **Compare: a model menu** that shows which model is loaded; picking one there doesn't change the chat's. Answers' facts name the model.
 - **Compare page:** two copies of the model, A with the default settings and B with your settings (instructions or presets, temperature, top-p, max tokens, Think), answering the same question side by side or talking to each other for 2–10 turns, with an optional playful **bicker mode** (Ada and Bix disagree; told not to insult anyone).
 - **Inside a network:** draw a digit and watch a 784→32→16→10 network respond layer by layer, with what it sees (28×28) and a probability per digit. Trained in PyTorch (`training/digits/train.py`, about 96% on MNIST's test set), run in the browser, checked against PyTorch's own predictions. Works without a GPU; the "browser not supported" message links to it.
 - Links to both pages at the top of the chat.

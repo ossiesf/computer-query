@@ -16,7 +16,11 @@
   </header>
 
   <p class="intro">Two copies of the same model. <strong>A</strong> uses the default settings; <strong>B</strong> uses the settings below. Ask them both the same question, or let them talk to each other.</p>
-  <p class="status" id="cmpStatus" role="status">Starting…</p>
+  <div class="model-row">
+    <label for="cmpModel">Model</label>
+    <select id="cmpModel" title="Both speakers use this model. Picking one here doesn't change the chat's model. GB = GPU memory needed; ✓ = already downloaded."></select>
+    <span class="status" id="cmpStatus" role="status">Starting…</span>
+  </div>
 
   <details class="b-settings" id="bSettings" open>
     <summary>B's settings <span class="help">(A always uses the defaults: temperature 0.3, top-p 0.9, no instructions)</span></summary>

@@ -242,34 +242,56 @@ button.confirming { border-color: #c96a4a; color: #f0a58b; }
 .navlink:hover, .navlink:focus-visible { color: var(--accent); background: var(--panel); }
 
 /* ---------- Network page ---------- */
-.network-page .page { max-width: 980px; margin: 0 auto; padding: 16px; }
+.network-page .page { max-width: 1180px; margin: 0 auto; padding: 16px; }
 .network-page h1 { margin: 0; font-size: 18px; letter-spacing: 0.06em; color: var(--accent); }
 .network-page .intro { color: var(--muted); margin: 8px 0 16px; }
-.network { display: grid; grid-template-columns: 300px 1fr; gap: 24px; align-items: start; }
-@media (max-width: 760px) { .network { grid-template-columns: 1fr; } }
-.pad-area { display: flex; flex-direction: column; gap: 8px; }
+.network { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 28px; align-items: start; }
+@media (max-width: 900px) { .network { grid-template-columns: 1fr; } }
+.pad-area { display: flex; flex-direction: column; gap: 10px; }
 #pad { width: 280px; height: 280px; background: #000; border: 1px solid var(--line); border-radius: 6px; touch-action: none; cursor: crosshair; }
-.seen { display: flex; gap: 10px; align-items: flex-start; margin-top: 6px; }
-#seen { width: 84px; height: 84px; flex: none; image-rendering: pixelated; border: 1px solid var(--line); background: #000; }
-.layers { display: flex; flex-direction: column; gap: 14px; }
-.layer h2 { margin: 0 0 6px; font-size: 13px; color: var(--text); font-weight: 600; }
-.layer h2 span { color: var(--muted); font-weight: normal; margin-left: 6px; }
-.prediction { font-size: 20px; margin: 0; color: var(--accent); min-height: 30px; }
-.neurons { display: grid; grid-template-columns: repeat(16, 22px); gap: 6px; }
-.neuron { width: 22px; height: 22px; border-radius: 50%; border: 1px solid var(--line);
+.prediction { font-size: 19px; margin: 0; color: var(--accent); min-height: 28px; }
+.explain { font-size: 13px; color: var(--muted); border-top: 1px solid var(--line); padding-top: 8px; }
+.explain summary { cursor: pointer; color: var(--text); font-weight: 600; }
+.explain p { margin: 6px 0; }
+.pos { color: rgb(95, 211, 198); }
+.neg { color: rgb(240, 128, 110); }
+
+/* The diagram: four columns, wires drawn on a canvas behind them. */
+.diagram { position: relative; display: grid; grid-template-columns: 112px 1fr 1fr 190px; gap: 0 12px; min-height: 600px; }
+.diagram .wires { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; }
+.diagram .col { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; }
+.diagram h2 { margin: 0 0 8px; font-size: 12px; color: var(--text); font-weight: 600; white-space: nowrap; }
+.diagram h2 span { color: var(--muted); font-weight: normal; margin-left: 4px; }
+.col-input { justify-content: center; }
+.col-input h2 { position: absolute; top: 0; }
+#seen { width: 112px; height: 112px; image-rendering: pixelated; border: 1px solid var(--line); background: #000; }
+.col-input .help { font-size: 11px; text-align: center; margin: 6px 0 0; }
+.neurons { flex: 1; display: flex; flex-direction: column; justify-content: space-evenly; align-items: center; }
+.neuron { width: 15px; height: 15px; padding: 0; border-radius: 50%; border: 1px solid #36506a; cursor: pointer;
   background: color-mix(in srgb, var(--accent) calc(var(--level, 0) * 100%), var(--panel-2));
-  box-shadow: 0 0 calc(var(--level, 0) * 10px) color-mix(in srgb, var(--accent) 60%, transparent); transition: background 0.08s; }
+  box-shadow: 0 0 calc(var(--level, 0) * 10px) color-mix(in srgb, var(--accent) 60%, transparent); transition: background 0.1s, box-shadow 0.1s; }
 .neuron.off { border-style: dashed; }
-.outputs { display: flex; flex-direction: column; gap: 3px; max-width: 420px; }
-.output { display: grid; grid-template-columns: 16px 1fr 40px; gap: 8px; align-items: center; font-size: 13px; color: var(--muted); }
-.output .track { height: 10px; background: var(--panel-2); border: 1px solid var(--line); border-radius: 3px; overflow: hidden; }
-.output .bar { display: block; height: 100%; width: 0; background: var(--muted); transition: width 0.08s; }
+.neuron:hover, .neuron:focus-visible { border-color: var(--text); }
+.neuron.selected { outline: 2px solid var(--text); outline-offset: 2px; }
+.col-output { align-items: stretch; }
+.outputs { flex: 1; display: flex; flex-direction: column; justify-content: space-evenly; }
+.output { display: grid; grid-template-columns: 15px 14px 1fr 36px; gap: 6px; align-items: center; font-size: 13px; color: var(--muted); }
+.output .track { height: 9px; background: var(--panel-2); border: 1px solid var(--line); border-radius: 3px; overflow: hidden; }
+.output .bar { display: block; height: 100%; width: 0; background: var(--muted); transition: width 0.1s; }
 .output.best { color: var(--text); }
 .output.best .bar { background: var(--accent); }
 .output .value { text-align: right; }
 .network-page .help { font-size: 12px; color: var(--muted); margin: 4px 0 0; }
-.network-page .about { margin-top: 20px; max-width: 760px; }
+.network-page .hint { text-align: center; }
+.network-page .about { margin-top: 20px; max-width: 900px; }
 
+/* The neuron inspector. */
+.inspect { margin-top: 12px; border: 1px solid var(--line); border-radius: 6px; padding: 10px 14px; background: var(--panel); }
+.inspect h2 { margin: 0 0 6px; font-size: 13px; color: var(--accent); }
+.inspect-body { display: flex; gap: 14px; align-items: flex-start; font-size: 13px; }
+.inspect-body p { margin: 0 0 6px; }
+#weightMap { width: 140px; height: 140px; flex: none; image-rendering: pixelated; border: 1px solid var(--line); }
+.top-inputs { margin: 0; padding-left: 18px; font-size: 12px; }
 
 /* ---------- Compare page ---------- */
 .compare-page .page { max-width: 1080px; margin: 0 auto; padding: 16px; }
@@ -299,3 +321,5 @@ button.confirming { border-color: #c96a4a; color: #f0a58b; }
 .transcript { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 10px; }
 .turn { border: 1px solid var(--line); border-radius: 6px; padding: 8px 12px; background: var(--panel-2); max-width: 85%; }
 .turn-b { align-self: flex-end; border-color: color-mix(in srgb, #c9a6ff 40%, var(--line)); }
+.compare-page .model-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 4px 0 12px; font-size: 13px; }
+.compare-page .model-row .status { margin: 0; }

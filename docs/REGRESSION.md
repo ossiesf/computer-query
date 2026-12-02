@@ -75,7 +75,8 @@ Mark each step ✓ or ✗; for ✗, write what happened (a screenshot helps).
 ## 9. Compare page (4 min)
 | # | Do | Expect |
 |---|---|---|
-| 9.1 | Click **Compare** in the chat's header | Status shows Ready with the chat's model |
+| 9.1 | Click **Compare** in the chat's header | Model menu shows "Same as chat: …"; status Ready |
+| 9.1b | Pick another model in Compare's menu, then go back to the chat | Compare loads it; the chat still has its own model |
 | 9.2 | B: preset **Pirate**, temperature 1.0; ask both "Why is the sky blue?" | A answers plainly, then B as a pirate; each column shows the temperature it used |
 | 9.3 | Conversation, topic "Are cats better pets than dogs?", 4 turns, Start | Four alternating turns, each replying to the last; Stop works mid-turn |
 | 9.4 | Turn on **Bicker mode**, same topic, Start | Ada and Bix disagree playfully, no insults. Note whether they actually disagree or drift into agreeing (small models often do) |
@@ -84,7 +85,8 @@ Mark each step ✓ or ✗; for ✗, write what happened (a screenshot helps).
 | # | Do | Expect |
 |---|---|---|
 | 10.1 | Click **Network** in the chat's header | Page loads; buttons become active |
-| 10.2 | Draw a 7, then a 3 (Clear between) | Neurons light up as you draw; the prediction is right most of the time |
+| 10.2 | Draw a 7, then a 3 (Clear between) | Lines and neurons light up as you draw, a pulse runs left to right when you lift the pen; the prediction is right most of the time |
+| 10.2b | Click a layer-1 neuron, then an output neuron | A 28×28 weight picture; then highlighted incoming lines and a list of contributions |
 | 10.3 | **Try a test digit** a few times | Mostly right; "what the network sees" shows the 28×28 version |
 
 ## Results

@@ -8,7 +8,8 @@
  */
 import { SAMPLING_DEFAULTS, THINKING_SAMPLING } from "../config";
 import type { SamplingParams } from "../conversation";
-import type { ChatMessage } from "../types";
+import { isFamilyKey } from "../models";
+import type { ChatMessage, FamilyKey } from "../types";
 
 /** The two speakers. A always uses the defaults; B uses the settings on the page. */
 export type Speaker = "A" | "B";
@@ -36,6 +37,8 @@ export interface CompareSettings
   turns: number;
   /** Playful disagreement in conversations. */
   bicker: boolean;
+  /** The model both speakers use: the chat's current model, or one picked on this page only. */
+  model: "chat" | FamilyKey;
 }
 
 /** One line of a conversation. */
@@ -60,7 +63,7 @@ export const SPEAKER_DEFAULTS: SpeakerSettings = {
 };
 
 /** The Compare page's starting settings: B starts the same as A, so the first change you make is the only difference. */
-export const COMPARE_DEFAULTS: CompareSettings = { version: COMPARE_VERSION, b: { ...SPEAKER_DEFAULTS }, turns: 4, bicker: false };
+export const COMPARE_DEFAULTS: CompareSettings = { version: COMPARE_VERSION, b: { ...SPEAKER_DEFAULTS }, turns: 4, bicker: false, model: "chat" };
 
 /** Turns allowed in one conversation. */
 export const TURN_LIMITS = { min: 2, max: 10 } as const;
@@ -148,6 +151,7 @@ export function cleanCompareSettings(saved: unknown): CompareSettings
     },
     turns: Math.round(num(data.turns, COMPARE_DEFAULTS.turns, TURN_LIMITS.min, TURN_LIMITS.max)),
     bicker: typeof data.bicker === "boolean" ? data.bicker : false,
+    model: data.model === "chat" || isFamilyKey(data.model) ? data.model : "chat",
   };
 }
 

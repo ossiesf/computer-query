@@ -7,10 +7,11 @@
  */
 import "../styles.css";
 import { detectDevice } from "../device";
-import { LocalModel, type Generation } from "../engine";
-import { resolveModel } from "../models";
+import { MODEL_FAMILIES } from "../config";
+import { isModelCached, LocalModel, type Generation } from "../engine";
+import { familyByKey, modelId, resolveModel } from "../models";
 import { loadState } from "../storage";
-import type { ModelFamily } from "../types";
+import type { DeviceInfo, ModelFamily } from "../types";
 import { renderRichText } from "../ui/richText";
 import { byId, el } from "../ui/widgets";
 import {
@@ -50,6 +51,7 @@ class ComparePage
   private readonly model = new LocalModel();
   private readonly settings = loadSettings();
   private family: ModelFamily | null = null;
+  private device: DeviceInfo | null = null;
   private busy = false;
   private stopped = false;
 
@@ -88,21 +90,65 @@ class ComparePage
       return;
     }
 
-    const target = resolveModel(loadState().settings, device);
+    this.device = device;
+    await this.fillModelMenu();
+    byId<HTMLSelectElement>("cmpModel").addEventListener("change", (e) =>
+    {
+      this.settings.model = (e.target as HTMLSelectElement).value as CompareSettings["model"];
+      this.save();
+      void this.loadModel();
+    });
+    await this.loadModel();
+  }
+
+  /** The model menu: "Same as chat" (with the chat's model) or any model, with its size and ✓ if downloaded. */
+  private async fillModelMenu(): Promise<void>
+  {
+    const chat = resolveModel(loadState().settings, this.device as Extract<DeviceInfo, { webgpu: true }>);
+    const label = async (family: ModelFamily, name: string): Promise<string> =>
+    {
+      const downloaded = await isModelCached(modelId(family, chat.precision));
+
+      return `${name} · ${(family.vramMB[chat.precision] / 1000).toFixed(1)} GB${downloaded ? " ✓" : ""}`;
+    };
+    const options = [
+      new Option(await label(chat.family, `Same as chat: ${chat.family.name}`), "chat"),
+      ...(await Promise.all(MODEL_FAMILIES.map(async (f) => new Option(await label(f, f.name), f.key)))),
+    ];
+    const select = byId<HTMLSelectElement>("cmpModel");
+
+    select.replaceChildren(...options);
+    select.value = this.settings.model;
+  }
+
+  /** Loads the chosen model (from the browser's cache if it's there); the chat's own choice is untouched. */
+  private async loadModel(): Promise<void>
+  {
+    const chatSettings = loadState().settings;
+    const target = resolveModel(
+      this.settings.model === "chat" ? chatSettings : { ...chatSettings, model: familyByKey(this.settings.model).key },
+      this.device as Extract<DeviceInfo, { webgpu: true }>,
+    );
 
     this.family = target.family;
     this.updateThink();
     this.setBusy(true);
+    byId<HTMLSelectElement>("cmpModel").disabled = true;
 
     try
     {
       await this.model.load(target.id, CONTEXT_WINDOW, (p) => this.status(`Loading ${target.family.name}… ${Math.round(p.progress * 100)}%`));
-      this.status(`Ready: ${target.family.name}, the same model the chat uses. Change it in the chat's model menu.`);
+      this.status(`Ready: ${target.family.name}.`);
       this.setBusy(false);
+      await this.fillModelMenu(); // a new download now shows ✓
     }
     catch (e)
     {
-      this.status(`Couldn't load ${target.family.name}: ${e instanceof Error ? e.message : e}. Try a smaller model in the chat's model menu, then come back.`);
+      this.status(`Couldn't load ${target.family.name}: ${e instanceof Error ? e.message : e}. Try a smaller model.`);
+    }
+    finally
+    {
+      byId<HTMLSelectElement>("cmpModel").disabled = false;
     }
   }
 
@@ -178,7 +224,7 @@ class ComparePage
         transcript.push({ speaker, text: result.text });
       }
 
-      this.status(this.stopped ? "Stopped." : `Done: ${transcript.length} turns.`);
+      this.status(this.stopped ? "Stopped." : `Done: ${transcript.length} turns with ${this.family?.name ?? "the model"}.`);
     }
     catch (e)
     {
@@ -223,6 +269,7 @@ class ComparePage
     const speed = result.usage?.tokensPerSecond;
 
     return [
+      this.family?.name ?? "",
       result.usage ? `${result.usage.completionTokens} tokens` : "",
       speed ? `${speed.toFixed(1)} tokens/s` : "",
       `temperature ${params.temperature}, top-p ${params.top_p}`,
