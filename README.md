@@ -19,7 +19,7 @@ It's a preview: small models make mistakes, and it isn't built for classroom use
 - **[User guide](docs/GUIDE.md):** every feature, how to use it, and how to turn it off.
 - **[Architecture](docs/ARCHITECTURE.md):** how the code is organized and what happens when you ask a question.
 - **[Changelog](CHANGELOG.md):** what changed and when.
-- **[Regression checklist](docs/REGRESSION.md):** a 25-minute manual pass with the real model in Chrome on macOS, before a release.
+- **[Regression checklist](docs/REGRESSION.md):** a 30-minute manual pass with the real model in Chrome on macOS, before a release.
 - **[API docs](https://ossiesf.github.io/computer-query/docs/):** every module, function and type, generated from the code comments with TypeDoc (`npm run docs` builds them into `dist/docs/`).
 
 ## Quick start

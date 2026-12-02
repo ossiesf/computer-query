@@ -4,7 +4,7 @@ title: Regression checklist
 
 # Regression checklist (Chrome on macOS, real model)
 
-A quick manual pass before a release, about **25 minutes**. The automated tests (`npm run check`) use a fake model, so this checklist covers what only the real model and a real GPU can show: models load, answers stream, the tools work on real output, and nothing feels broken.
+A quick manual pass before a release, about **30 minutes**. The automated tests (`npm run check`) use a fake model, so this checklist covers what only the real model and a real GPU can show: models load, answers stream, the tools work on real output, and nothing feels broken.
 
 **Setup**
 - Chrome (latest) on the Mac, at the live site: <https://ossiesf.github.io/computer-query/?dev=1> (`?dev=1` shows load timings).
@@ -71,6 +71,21 @@ Mark each step ✓ or ✗; for ✗, write what happened (a screenshot helps).
 |---|---|---|
 | 8.1 | Scroll up during a long answer | The page doesn't jump back down while you read |
 | 8.2 | Resize the window narrow and wide | Nothing overlaps or cuts off |
+
+## 9. Compare page (4 min)
+| # | Do | Expect |
+|---|---|---|
+| 9.1 | Click **Compare** in the chat's header | Status shows Ready with the chat's model |
+| 9.2 | B: preset **Pirate**, temperature 1.0; ask both "Why is the sky blue?" | A answers plainly, then B as a pirate; each column shows the temperature it used |
+| 9.3 | Conversation, topic "Are cats better pets than dogs?", 4 turns, Start | Four alternating turns, each replying to the last; Stop works mid-turn |
+| 9.4 | Turn on **Bicker mode**, same topic, Start | Ada and Bix disagree playfully, no insults. Note whether they actually disagree or drift into agreeing (small models often do) |
+
+## 10. Network page (2 min)
+| # | Do | Expect |
+|---|---|---|
+| 10.1 | Click **Network** in the chat's header | Page loads; buttons become active |
+| 10.2 | Draw a 7, then a 3 (Clear between) | Neurons light up as you draw; the prediction is right most of the time |
+| 10.3 | **Try a test digit** a few times | Mostly right; "what the network sees" shows the 28×28 version |
 
 ## Results
 | Date | Commit | Model(s) | Passed | Failed (step: what happened) |
