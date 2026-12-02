@@ -107,6 +107,25 @@ eslint-rules/          Local lint rule: Allman braces for interfaces and enums
 
 **Rule of thumb:** decisions go in pure modules (easy to test), side effects go in wrappers (easy to swap), and `app.ts` only wires them together.
 
+## How an answer is produced (orchestration)
+
+Small models (0.4–4B) are bad at deciding their own next step, so the model never chooses tools or steps. The app runs a **fixed script** around each answer, and the model is called only for the parts that need language. Every step is plain code you can read (`app.ts` calls them in order) and test with a fake model, and each one can be turned off in Settings.
+
+| Step | What happens | Model calls | Code |
+|---|---|---|---|
+| 1. Build the request | Fit the chat into the context window: recent exchanges in full, a running summary of older ones, older exchanges that share words with the question, notes, the question and any pasted text. Too long → the question goes back to the box | 0 | `context.ts` |
+| 2. Answer | Stream the answer; with Think on, the reasoning streams into its own area | 1 | `respond.ts`, `engine.ts` |
+| 3. Repeat guard | If the answer copies the previous one onto a new question, ask again without the chat history | 0–1 | `respond.ts` |
+| 4. Style check (off by default) | The model judges its own answer PASS/FAIL; on FAIL, up to two rewrites, each re-checked (see below) | 0–5 | `respond.ts` |
+| 5. Run the code | Python blocks run in a sandbox ([details](docs/ARCHITECTURE.md#running-untrusted-code)). On a crash, the model gets the error and rewrites its answer **once**; the fixed code runs again. Skipped when the question included pasted text (▶ Run still works) | 0–1 | `checks.ts`, `python/` |
+| 6. Check the math | Calculations written with `=` are recomputed by a calculator. If one is wrong, the model gets the right numbers and rewrites **once** | 0–1 | `checks.ts` |
+| 7. Show what happened | The final answer, each block's output, corrections ("⚠ Corrected…", "code fixed"), and the first attempt if a fix replaced it | 0 | `ui/chatView.ts`, `replyFacts.ts` |
+| 8. Summarize older messages | Exchanges that no longer fit are folded into the running summary for next time | 0–1 | `context.ts` |
+
+Two loops are started by you: **Ask about this error** (on a crash, one click sends the code as it ran and the error to the model) and **▶ Run** after editing code.
+
+**Why fixed, and why one fix each:** a fixed script is predictable and testable, and every fix is grounded in something checked by code (a real error message, a recomputed number), not the model's opinion of itself. One try keeps the wait short; whether a second try helps these models hasn't been measured yet. Every correction is shown, never silent.
+
 ## How the style rules are enforced
 
 **Currently off by default.** The model gets no system prompt, only the chat, and the canned reply and style check are off. To turn the style back on: Settings → **Use ship's-computer prompt**, then set the style check to "Model". The repeat guard (3) always runs.
