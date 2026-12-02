@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Compare · Computer Query</title>
+</head>
+<body class="compare-page">
+<div class="page">
+  <header>
+    <h1>COMPARE</h1>
+    <nav class="btns">
+      <a class="navlink" href="./">← Chat</a>
+      <a class="navlink" href="network.html">Network</a>
+    </nav>
+  </header>
+
+  <p class="intro">Two copies of the same model. <strong>A</strong> uses the default settings; <strong>B</strong> uses the settings below. Ask them both the same question, or let them talk to each other.</p>
+  <p class="status" id="cmpStatus" role="status">Starting…</p>
+
+  <details class="b-settings" id="bSettings" open>
+    <summary>B's settings <span class="help">(A always uses the defaults: temperature 0.3, top-p 0.9, no instructions)</span></summary>
+    <div class="row">
+      <label for="preset">Instructions (system prompt)</label>
+      <select id="preset"></select>
+      <textarea id="bPrompt" rows="2" placeholder="None. Pick a preset or write your own, e.g. &quot;Answer in one sentence.&quot;"></textarea>
+    </div>
+    <div class="sliders" id="bSliders"></div>
+    <label class="check"><input type="checkbox" id="bThink"><span>Think before answering <span class="help" id="bThinkHelp"></span></span></label>
+    <div class="btns"><button class="small" id="resetB" type="button">Reset B to defaults</button></div>
+  </details>
+
+  <div class="tabs" role="tablist">
+    <button role="tab" id="tabSide" aria-selected="true" aria-controls="sidePanel">Side by side</button>
+    <button role="tab" id="tabTalk" aria-selected="false" aria-controls="talkPanel">Conversation</button>
+  </div>
+
+  <section id="sidePanel" role="tabpanel" aria-labelledby="tabSide">
+    <form class="ask" id="askForm">
+      <input id="question" type="text" placeholder="Ask both, e.g. Why is the sky blue?" aria-label="Question for both">
+      <button id="askBoth" type="submit">Ask both</button>
+    </form>
+    <div class="columns">
+      <div class="column" id="colA"><h2>A <span>defaults</span></h2><div class="answer"></div><p class="facts"></p></div>
+      <div class="column" id="colB"><h2>B <span>your settings</span></h2><div class="answer"></div><p class="facts"></p></div>
+    </div>
+  </section>
+
+  <section id="talkPanel" role="tabpanel" aria-labelledby="tabTalk" hidden>
+    <form class="ask" id="talkForm">
+      <input id="topic" type="text" placeholder="A topic, e.g. Are cats better pets than dogs?" aria-label="Conversation topic">
+      <label class="turns" for="turns">Turns <input id="turns" type="number" min="2" max="10"></label>
+      <label class="check bicker"><input type="checkbox" id="bicker"><span>Bicker mode</span></label>
+      <button id="startTalk" type="submit">Start</button>
+      <button id="stopTalk" type="button" hidden>Stop</button>
+    </form>
+    <p class="help">Bicker mode gives them stubborn, playful characters (Ada and Bix) who disagree with each other. Playful only: they're told not to insult anyone. Small models often end up agreeing anyway.</p>
+    <ol class="transcript" id="transcript"></ol>
+  </section>
+</div>
+<script type="module" src="/src/compare/page.ts"></script>
+</body>
+</html>

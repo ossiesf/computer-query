@@ -6,6 +6,14 @@ title: Architecture
 
 How Computer Query is put together, and what happens when you ask a question. The rules for changing the code are in `CLAUDE.md`; every module, function and type is documented in the API pages of this site.
 
+## Pages
+
+| Page | Entry | What it is |
+|---|---|---|
+| Chat | `index.html` → `src/main.ts` → `app.ts` | The assistant; everything below is about this page unless it says otherwise |
+| Compare | `compare.html` → `src/compare/page.ts` | Two speakers on one model: pure logic in `compare/dialogue.ts`, reusing `engine`, `models`, `storage` (read-only, for the chat's model choice) and `ui/richText` |
+| Network | `network.html` → `src/network/page.ts` | A 784→32→16→10 digit network trained by `training/digits/train.py` (PyTorch) and run in the browser by `network/mlp.ts`; a unit test checks it matches PyTorch's predictions on 100 test digits. No WebGPU needed |
+
 ## Layers
 
 | Layer | Modules | Rule |

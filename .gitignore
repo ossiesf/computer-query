@@ -8,3 +8,6 @@ playwright-report/
 # Old single-file prototype and the parked CI copy (now in .github/workflows)
 _archive/
 setup/
+
+# MNIST download cache for training/digits/train.py
+training/digits/.mnist/

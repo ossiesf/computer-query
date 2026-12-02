@@ -8,6 +8,11 @@ What changed, newest first. Dates are when the work was done.
 
 ## 2026-12-02
 
+### Added
+- **Compare page:** two copies of the model, A with the default settings and B with your settings (instructions or presets, temperature, top-p, max tokens, Think), answering the same question side by side or talking to each other for 2–10 turns, with an optional playful **bicker mode** (Ada and Bix disagree; told not to insult anyone).
+- **Inside a network:** draw a digit and watch a 784→32→16→10 network respond layer by layer, with what it sees (28×28) and a probability per digit. Trained in PyTorch (`training/digits/train.py`, about 96% on MNIST's test set), run in the browser, checked against PyTorch's own predictions. Works without a GPU; the "browser not supported" message links to it.
+- Links to both pages at the top of the chat.
+
 ### Changed
 - **Code isn't run automatically when your question included pasted text** (pasted pages or documents can carry instructions aimed at the model). The output says why, and ▶ Run still works. Ask about this error still runs automatically.
 - A code block that ran after other blocks in the same answer says so ("after the Python block above"), since they share one Python session.

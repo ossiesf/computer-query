@@ -9,8 +9,10 @@ A free AI assistant for learning that runs entirely in the browser. There are no
 - **See how sampling works:** settings for temperature, top-p and more, with notes on what each does to the answer.
 - **Pick a model** sized for your device; it falls back to a smaller one if loading fails.
 - **Think mode** (Qwen3): the model's reasoning streams into its own area as it's written, then collapses when the answer starts.
+- **Compare page:** two copies of the model, A with the defaults and B with your settings and instructions, answering side by side or talking to each other (with an optional, playful "bicker mode").
+- **Inside a network:** draw a digit and watch a small neural network (trained in PyTorch, run in your browser) respond layer by layer. Works without a GPU.
 
-It's a preview: small models make mistakes, and it isn't built for classroom use yet. Next up: an eval page for comparing models.
+It's a preview: small models make mistakes, and it isn't built for classroom use yet.
 
 ## Documentation
 
@@ -53,8 +55,18 @@ First time running e2e tests: `npx playwright install chromium`.
 ## Project layout
 
 ```
+index.html, network.html, compare.html   The three pages (chat, Network, Compare)
+training/digits/train.py   Trains the Network page's digit model in PyTorch (pip install -r training/requirements.txt)
+public/network/digits.json The trained weights, 100 test digits, and PyTorch's predictions for them
+
 src/
   main.ts              Entry point: detect device, start the app
+  network/
+    mlp.ts             The digit network's forward pass and drawing → 28×28 preprocessing (pure, tested against PyTorch)
+    page.ts            The Network page: drawing pad, layers, prediction
+  compare/
+    dialogue.ts        Compare page logic: each speaker's messages and sampling, turns, bicker prompts (pure)
+    page.ts            The Compare page
   app.ts               Connects state, model, and UI; handles input and commands
   config.ts            Models, defaults, system prompt, slider definitions
   types.ts             Shared types

@@ -34,7 +34,7 @@ test("WebGPU without a usable graphics chip says so", async ({ page }) =>
 test("if the app's code can't run in this browser, the page says so instead of hanging on \"Starting…\"", async ({ page }) =>
 {
   // An older browser that can't parse the app's JavaScript: simulated by serving code with a syntax error.
-  await page.route(/\/src\/main\.ts|\/assets\/index-[^/]*\.js/, (route) =>
+  await page.route(/\/src\/main\.ts|\/assets\/(index|main)-[^/]*\.js/, (route) =>
     route.fulfill({ status: 200, contentType: "text/javascript", body: "const = ;" }));
   await setup(page);
   await page.goto("/");

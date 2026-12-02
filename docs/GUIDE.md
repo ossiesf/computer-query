@@ -142,6 +142,29 @@ Nothing is sent to a server; there are no accounts and no analytics. Code run fr
 
 ---
 
+## Compare: two models, side by side or talking
+
+**Compare** (top of the chat) opens a page with two copies of the model the chat uses. **A** always uses the default settings; **B** uses settings you choose on that page: instructions (a system prompt, or a preset like "Explain like I'm 10", "Terse", "Socratic tutor", "Pirate"), temperature, top-p, max tokens and Think. B's settings are saved separately from the chat's; **Reset B to defaults** puts them back.
+
+- **Side by side:** ask one question; A answers, then B, in two columns with the settings each used. The quickest way to see what a setting does: try the same question with B at temperature 0, then 1.2.
+- **Conversation:** give a topic and a number of turns (2–10); A and B take turns, each replying to the other. **Stop** ends it early.
+- **Bicker mode** (Conversation only, off by default): they become Ada and Bix, two stubborn, playful characters who disagree with each other. They're told to argue about the topic, never insult anyone. Small models often end up agreeing anyway.
+
+Both use one model, so answers come one after the other. To compare a different model, pick it in the chat's model menu first.
+
+---
+
+## Inside a network
+
+**Network** (top of the chat) opens a page where you draw a digit (0–9) and watch a small neural network read it:
+- **What the network sees:** your drawing cropped, shrunk to 28×28 pixels and centered, the way its training images were.
+- **Hidden layers:** 32, then 16 neurons, each lighting up by how strongly it responds. A dashed circle is a neuron that stayed off.
+- **Output:** a bar per digit with its probability; the biggest is the answer.
+
+**Try a test digit** draws a real handwritten digit from the MNIST test set. The network was trained on MNIST's 60,000 handwritten digits (about 96% correct on its test set) and has about 26,000 weights, tiny next to a language model, which is why every neuron fits on screen. It runs on your computer's processor, so this page works in any browser, even one that can't run the chat.
+
+---
+
 ## For developers: dev mode
 
 Add `?dev=1` to the address. A strip at the top shows the GPU, live model-load timing by phase, and totals; click it for the table of recorded loads (exportable as CSV) and style-check results with ✓/✗ labels. `?dev=0` turns it off. See [the architecture overview](ARCHITECTURE.md) for how the code is organized.

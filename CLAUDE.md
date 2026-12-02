@@ -19,11 +19,12 @@ A free AI assistant for learning that runs entirely in the browser (WebLLM + Web
 
 ## Architecture rules
 
-- **Pure logic** (`respond.ts`, `checks.ts`, `context.ts`, `conversation.ts`, `markdown.ts`, `attachments.ts`, `replyFacts.ts`, `commands.ts`, `models.ts`, `inputHistory.ts`, the timer in `dev/loads.ts`, `dev/styleLog.ts` summaries): no DOM, no browser APIs, fully unit-tested. New decision-making code goes here.
+- **Pure logic** (`respond.ts`, `checks.ts`, `context.ts`, `conversation.ts`, `markdown.ts`, `attachments.ts`, `replyFacts.ts`, `commands.ts`, `models.ts`, `inputHistory.ts`, `compare/dialogue.ts`, `network/mlp.ts`, the timer in `dev/loads.ts`, `dev/styleLog.ts` summaries): no DOM, no browser APIs, fully unit-tested. New decision-making code goes here.
 - **Wrappers** (`engine.ts`, `device.ts`, `storage.ts`, `dev/devDb.ts`, `python/*`): thin; side effects only.
 - **UI** (`ui/`): one class per large part of the screen; small parts go in `ui/widgets.ts`. **Dev-only UI** (`dev/`): only constructed when `?dev=1`.
 - **`app.ts` wires things together.** If it starts making decisions, move the decision into a pure module.
 - **File size:** group by feature, not one idea per file. A new file is worth it at about 100+ lines of code with its own job; under that, add to the closest module. Split a file past about 500 lines of code.
+- **Three pages** (chat, Compare, Network) are separate Vite entries (`vite.config.ts`). The Network page's model is trained in Python (`training/`); retrain with `python training/digits/train.py`, which rewrites `public/network/digits.json` and the predictions its unit test checks.
 - **Saved data has versions.** Any change to `Settings`, `AppState`, or chat entries needs a migration in `storage.ts` plus a unit test. Changing the default system prompt means adding the old one to `PREVIOUS_DEFAULT_PROMPTS`.
 
 ## Code style

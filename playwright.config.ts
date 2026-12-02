@@ -5,14 +5,15 @@ import { defineConfig } from "@playwright/test";
  * - `dev`: every test, against the dev server.
  * - `built`: the Python and browser-support tests again, against the minified production build:
  *   code moved into the Python sandbox can work in dev and break once bundled (it happened:
- *   2026-11-30), and the early browser check in index.html must survive the build.
+ *   2026-11-30), the early browser check in index.html must survive the build, and the Network and
+ *   Compare pages are separate entries in the build.
  */
 export default defineConfig({
   testDir: "tests/e2e",
   timeout: 20_000,
   projects: [
     { name: "dev", use: { baseURL: "http://localhost:5174" } },
-    { name: "built", testMatch: /(checks|browser-support)\.spec\.ts/, use: { baseURL: "http://localhost:5175" } },
+    { name: "built", testMatch: /(checks|browser-support|network|compare)\.spec\.ts/, use: { baseURL: "http://localhost:5175" } },
   ],
   webServer: [
     {

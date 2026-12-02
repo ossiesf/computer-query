@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Inside a network · Computer Query</title>
+</head>
+<body class="network-page">
+<div class="page">
+  <header>
+    <h1>INSIDE A NETWORK</h1>
+    <nav class="btns">
+      <a class="navlink" href="./">← Chat</a>
+      <a class="navlink" href="compare.html">Compare</a>
+    </nav>
+  </header>
+
+  <p class="intro">Draw a digit. A small neural network reads it and you can watch each layer respond. It runs right here in your browser, on the CPU: no model download needed.</p>
+
+  <div class="network" id="network">
+    <section class="pad-area">
+      <canvas id="pad" width="280" height="280" aria-label="Drawing pad: draw a digit from 0 to 9"></canvas>
+      <div class="btns">
+        <button id="clearPad" type="button" disabled>Clear</button>
+        <button id="sampleDigit" type="button" disabled title="Draw a real handwritten digit from the MNIST test set">Try a test digit</button>
+      </div>
+      <div class="seen">
+        <canvas id="seen" width="28" height="28" aria-label="What the network sees"></canvas>
+        <p class="help">What the network sees: your drawing cropped, shrunk to 28×28 pixels and centered, the way its training images were. Each pixel is one of its 784 inputs.</p>
+      </div>
+    </section>
+
+    <section class="layers" aria-live="polite">
+      <p class="prediction" id="prediction">Loading the network…</p>
+      <div class="layer">
+        <h2>Hidden layer 1 <span>32 neurons</span></h2>
+        <div class="neurons" id="hidden0"></div>
+        <p class="help">Each neuron adds up all 784 pixels, each times its own learned weight, and lights up when the total is positive. Early neurons tend to respond to strokes in particular places.</p>
+      </div>
+      <div class="layer">
+        <h2>Hidden layer 2 <span>16 neurons</span></h2>
+        <div class="neurons" id="hidden1"></div>
+        <p class="help">The same, but its inputs are layer 1's neurons: it combines strokes into larger shapes.</p>
+      </div>
+      <div class="layer">
+        <h2>Output <span>10 neurons, one per digit</span></h2>
+        <div class="outputs" id="outputs"></div>
+        <p class="help">The scores are turned into probabilities that add up to 100%. The biggest one is the answer.</p>
+      </div>
+    </section>
+  </div>
+
+  <p class="about help" id="about"></p>
+</div>
+<script type="module" src="/src/network/page.ts"></script>
+</body>
+</html>
