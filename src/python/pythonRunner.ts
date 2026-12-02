@@ -44,7 +44,10 @@ export class PythonRunner
 
     this.loaded = true;
 
-    return [...toRun.map((block, i) => toCodeRun(block, results[i])), ...runs].sort((a, b) => a.block - b.block);
+    // Blocks run in order in one session: record how many ran before each, so the output can say so.
+    const ran = toRun.map((block, i) => ({ ...toCodeRun(block, results[i]), ...(i > 0 && results[i] ? { after: i } : {}) }));
+
+    return [...ran, ...runs].sort((a, b) => a.block - b.block);
   }
 
   /** Sends blocks into the sandbox and waits; removes the sandbox and reports a timeout if it takes too long. */

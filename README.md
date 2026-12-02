@@ -1,6 +1,8 @@
 # Computer Query
 
-**Live preview: https://ossiesf.github.io/computer-query/** (desktop Chrome, Edge, or Safari 26+)
+**Live preview: https://ossiesf.github.io/computer-query/**
+
+**Supported: Chrome on macOS** (tested). Other desktop browsers with WebGPU (Edge, Safari 26+, Chrome on Windows) may work but aren't tested yet; mobile isn't supported.
 
 A free AI assistant for learning that runs entirely in the browser. There are no servers, no accounts, and no data collection: the model runs on your own GPU through [WebLLM](https://github.com/mlc-ai/web-llm) and WebGPU, and nothing you type leaves your device. The first visit downloads the model (hundreds of MB); after that it loads from the browser's cache.
 
@@ -15,6 +17,7 @@ It's a preview: small models make mistakes, and it isn't built for classroom use
 - **[User guide](docs/GUIDE.md):** every feature, how to use it, and how to turn it off.
 - **[Architecture](docs/ARCHITECTURE.md):** how the code is organized and what happens when you ask a question.
 - **[Changelog](CHANGELOG.md):** what changed and when.
+- **[Regression checklist](docs/REGRESSION.md):** a 25-minute manual pass with the real model in Chrome on macOS, before a release.
 - **[API docs](https://ossiesf.github.io/computer-query/docs/):** every module, function and type, generated from the code comments with TypeDoc (`npm run docs` builds them into `dist/docs/`).
 
 ## Quick start

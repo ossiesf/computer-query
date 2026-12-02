@@ -198,7 +198,7 @@ test("Escape or Done keeps the edit; an unchanged edit isn't marked as edited", 
 
 test("a crash offers \"Ask about this error\", which sends the code as edited and the error to the model in one click", async ({ page }) =>
 {
-  await setup(page, { settings: {}, replies: ["```python\nprint(1)\n```", "You misspelled total."] });
+  await setup(page, { settings: {}, replies: ["```python\nprint(1)\n```", "You misspelled total.\n```python\nprint('fixed')\n```"] });
   await page.goto("/");
   await modelReady(page);
   await send(page, "Print one");
@@ -226,6 +226,8 @@ test("a crash offers \"Ask about this error\", which sends the code as edited an
 
   const sent = (await lastStreamedRequest(page)).at(-1)!.content;
 
+  // The question's attachment is the app's own error report, not pasted text, so the answer's code still runs automatically.
+  await expect(lastMessage(page).locator(".code-output pre")).toHaveText("fixed", { timeout: 60_000 });
   expect(sent).toContain("print(totl)");
   expect(sent).toContain("NameError: name 'totl' is not defined");
 
@@ -330,4 +332,23 @@ await attempt("dev data", open_db)
   // The nested worker's attempts are stopped by the sandbox's security policy itself.
   expect(blockedBy.length).toBeGreaterThan(0);
   expect(blockedBy.every((reason) => reason === "csp")).toBe(true);
+});
+
+test("a block that ran after other blocks in the same answer says so", async ({ page }) =>
+{
+  await setup(page, { settings: {}, replies: ["First:\n```python\nx = 2\nprint(x)\n```\nThen:\n```python\nprint(x * 21)\n```"] });
+  await page.goto("/");
+  await modelReady(page);
+  await send(page, "Two steps");
+
+  const [first, second] = [lastMessage(page).locator(".code-block").nth(0), lastMessage(page).locator(".code-block").nth(1)];
+
+  await expect(second.locator(".code-output pre")).toHaveText("42", { timeout: 60_000 });
+  await expect(first.locator(".code-output-head")).not.toContainText("after");
+  await expect(second.locator(".code-output-head")).toContainText("· after the Python block above");
+
+  // ▶ Run on the second block runs the first one again first, and says so.
+  await second.getByRole("button", { name: "▶ Run" }).click();
+  await expect(second.getByRole("button", { name: "▶ Run" })).toBeEnabled();
+  await expect(second.locator(".code-output-head")).toContainText("· after the Python block above");
 });

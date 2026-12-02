@@ -30,7 +30,7 @@ Composer (Enter)
           1. answer        engine.LocalModel.generate (streams; reasoning split from answer)
           2. repeat guard  respond.isRepeat → ask again without history if it copied the last answer
           3. style check   (optional) model judge → up to two model fixes
-      → checks.checkAnswer  a scripted tool check, one fix each:
+      → checks.checkAnswer  a scripted tool check, one fix each (code isn't run automatically if the question had pasted text):
           1. Python        checks.pythonBlocks → python.PythonRunner (sandboxed frame → Pyodide worker)
                            crash → checks.codeFixPrompt → model rewrites → run again
           2. math          checks.findCalculations → wrong → checks.mathFixPrompt → model rewrites

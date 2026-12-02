@@ -14,6 +14,7 @@
   "projectDocuments": [
     "docs/GUIDE.md",
     "docs/ARCHITECTURE.md",
+    "docs/REGRESSION.md",
     "CHANGELOG.md"
   ],
   "excludePrivate": false,

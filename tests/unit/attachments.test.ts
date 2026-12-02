@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  ATTACH_MIN_CHARS, ATTACH_MIN_LINES, cleanAttachments, describeSize, messageForModel, shouldAttach, tooLongForContext,
+  ATTACH_MIN_CHARS, ATTACH_MIN_LINES, cleanAttachments, describeSize, hasPastedText, messageForModel, shouldAttach, tooLongForContext,
 } from "../../src/attachments";
 import { DEFAULT_SETTINGS } from "../../src/config";
 import { buildMessages } from "../../src/conversation";
@@ -85,5 +85,25 @@ describe("attachments in history and saved data", () =>
     expect(chat[1]).toEqual({ role: "user", content: "q2" });
     expect(chat[2]).toEqual({ role: "user", content: "q3" });
     expect(cleanAttachments([])).toBeUndefined();
+  });
+});
+
+describe("hasPastedText", () =>
+{
+  it("is true for pasted text, false for none or only the app's own error reports", () =>
+  {
+    expect(hasPastedText(undefined)).toBe(false);
+    expect(hasPastedText([])).toBe(false);
+    expect(hasPastedText([{ name: "My code and error", text: "x", fromApp: true }])).toBe(false);
+    expect(hasPastedText([{ name: "Pasted text 1", text: "x" }])).toBe(true);
+    expect(hasPastedText([{ name: "My code and error", text: "x", fromApp: true }, { name: "Pasted text 1", text: "y" }])).toBe(true);
+  });
+
+  it("keeps the app's mark when saved, and drops anything that isn't exactly true", () =>
+  {
+    expect(cleanAttachments([{ name: "a", text: "b", fromApp: true }, { name: "c", text: "d", fromApp: "yes" }])).toEqual([
+      { name: "a", text: "b", fromApp: true },
+      { name: "c", text: "d" },
+    ]);
   });
 });

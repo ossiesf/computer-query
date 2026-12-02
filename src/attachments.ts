@@ -17,6 +17,17 @@ export interface Attachment
   /** Shown on the chip, e.g. "Pasted text 1". */
   name: string;
   text: string;
+  /** Made by the app ("Ask about this error": your own code and its error), not pasted from elsewhere. */
+  fromApp?: true;
+}
+
+/**
+ * True if any attachment was pasted in (not made by the app). Pasted text can carry instructions
+ * aimed at the model (prompt injection), so code in the answer isn't run automatically.
+ */
+export function hasPastedText(attachments: readonly Attachment[] | undefined): boolean
+{
+  return (attachments ?? []).some((a) => !a.fromApp);
 }
 
 /** True if a paste is big enough to become an attachment chip instead of text in the box. */
@@ -76,5 +87,5 @@ export function cleanAttachments(value: unknown): Attachment[] | undefined
     (a): a is Attachment => typeof a === "object" && a !== null && typeof a.name === "string" && typeof a.text === "string",
   );
 
-  return valid.length ? valid.map(({ name, text }) => ({ name, text })) : undefined;
+  return valid.length ? valid.map(({ name, text, fromApp }) => ({ name, text, ...(fromApp === true ? { fromApp } : {}) })) : undefined;
 }

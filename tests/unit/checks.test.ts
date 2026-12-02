@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   capOutput, checkAnswer, codeBlocks, codeFixPrompt, describeRuns, errorTail, evaluate, findCalculations, formatNumber,
-  errorReport, mathFixPrompt, missingModule, needsFix, pythonBlocks, skipReason, withEdits, type CheckTools, type CodeRun,
+  errorReport, mathFixPrompt, missingModule, needsFix, PASTED_NOT_RUN, pythonBlocks, skipReason, withEdits, type CheckTools, type CodeRun,
 } from "../../src/checks";
 import { parseState } from "../../src/storage";
 
@@ -238,6 +238,16 @@ describe("checkAnswer", () =>
     expect(checked.firstAttemptReason).toContain("17 × 23 = 381");
   });
 
+  it("doesn't run code automatically when the question included pasted text, but still checks the math", async () =>
+  {
+    const { tools, calls } = fakeTools([[CRASH]], ["So 17 × 23 = 391."]);
+    const checked = await checkAnswer(BROKEN + "\n\nSo 17 × 23 = 381.", { ...both, pasted: true }, tools);
+
+    expect(calls.run).toBe(0);
+    expect(checked.codeRuns).toEqual([{ block: 0, status: "skipped", output: "", note: PASTED_NOT_RUN }]);
+    expect(checked.math?.fixed).toBe(true);
+  });
+
   it("skips checks that are turned off", async () =>
   {
     const { tools, calls } = fakeTools([[CRASH]], []);
@@ -333,6 +343,7 @@ describe("errorReport", () =>
     expect(report.question).toBe("My code crashed. What's wrong, and how do I fix it?");
     expect(report.attachment).toEqual({
       name: "My code and error",
+      fromApp: true,
       text: "```python\nprint('start')\nprint(totl)\n```\n\nIt printed:\nstart\n\nError:\nNameError: name 'totl' is not defined",
     });
   });

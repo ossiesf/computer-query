@@ -116,3 +116,20 @@ test("warns when the pasted text may not fit in the model's context", async ({ p
   await paste(page, "word ".repeat(12000)); // ~17k tokens, more than most of a 16k window
   await expect(page.locator(".att-warning")).toContainText("may be too long");
 });
+
+test("code in an answer to a question with pasted text isn't run automatically; ▶ Run still works", async ({ page }) =>
+{
+  // Pasted text can carry instructions aimed at the model (prompt injection), so the user decides.
+  await setup(page, { settings: {}, replies: ["Here:\n```python\nprint(6 * 7)\n```"] });
+  await page.goto("/");
+  await modelReady(page);
+  expect(await paste(page, LONG)).toBe(true);
+  await page.locator("#input").fill("What does this data show?");
+  await page.locator("#input").press("Enter");
+
+  const code = lastMessage(page).locator(".code-block");
+
+  await expect(code.locator(".code-output-head")).toContainText("Not run: your question included pasted text, so code isn't run automatically. Press ▶ Run if you trust it");
+  await code.getByRole("button", { name: "▶ Run" }).click();
+  await expect(code.locator(".code-output pre")).toHaveText("42", { timeout: 60_000 });
+});

@@ -252,8 +252,16 @@ function outputPanel(run: CodeRun, ask?: () => void, fresh = false): HTMLElement
   };
 
   const head = el("div", { className: "code-output-head" });
+  const label = el("span", { text: heading[run.status] });
 
-  head.append(el("span", { text: heading[run.status] }));
+  // Blocks in one answer share a Python session, so say when this one ran after others.
+  if (run.after && run.status !== "skipped" && run.status !== "unsupported")
+  {
+    label.append(el("span", { className: "code-after", text: ` · after ${run.after === 1 ? "the Python block" : `the ${run.after} Python blocks`} above` }));
+    label.title = "Code blocks in one answer run in order in one Python session, so this block could use what the blocks above defined.";
+  }
+
+  head.append(label);
 
   if (ask && (run.status === "error" || run.status === "timeout"))
   {

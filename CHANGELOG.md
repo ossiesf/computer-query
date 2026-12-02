@@ -6,6 +6,13 @@ title: Changelog
 
 What changed, newest first. Dates are when the work was done.
 
+## 2026-12-02
+
+### Changed
+- **Code isn't run automatically when your question included pasted text** (pasted pages or documents can carry instructions aimed at the model). The output says why, and ▶ Run still works. Ask about this error still runs automatically.
+- A code block that ran after other blocks in the same answer says so ("after the Python block above"), since they share one Python session.
+- The README and guide say what's supported: Chrome on macOS is tested; other WebGPU browsers may work.
+
 ## 2026-11-30
 
 ### Added

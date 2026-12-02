@@ -6,7 +6,7 @@
 import { checkAnswer, pythonBlocks, withEdits, type CheckedAnswer } from "./checks";
 import { PythonRunner } from "./python/pythonRunner";
 import { describeContext, effectiveContext, packContext, updateDigest, type ContextChoice, type PackOutcome, type PackResult } from "./context";
-import { messageForModel, type Attachment } from "./attachments";
+import { hasPastedText, messageForModel, type Attachment } from "./attachments";
 import { APP_VERSION, DEFAULT_SETTINGS, MODEL_FAMILIES, THINKING_TOKEN_BUDGET } from "./config";
 import { helpText, parseInput, type CommandName } from "./commands";
 import { buildMessages, buildSystemPrompt, lastAnsweredTurn, questionForModel, samplingParams } from "./conversation";
@@ -545,7 +545,7 @@ export class App
       );
 
       // Check the answer with tools: run its Python, recheck its math; one fix each if they fail.
-      const checked = await this.checkWithTools(result.text, messages, pending);
+      const checked = await this.checkWithTools(result.text, messages, pending, hasPastedText(entry.attachments));
 
       // What appears under the reply: style tag, stats, model, and the details views.
       const { generation } = result;
@@ -602,9 +602,9 @@ export class App
   // ---------- Checking answers with tools ----------
 
   /** Runs the tool checks on an answer (see checks.ts), with the Python worker and the model's fixes. */
-  private checkWithTools(answer: string, messages: ChatMessage[], pending: PendingReply): Promise<CheckedAnswer>
+  private checkWithTools(answer: string, messages: ChatMessage[], pending: PendingReply, pasted: boolean): Promise<CheckedAnswer>
   {
-    return checkAnswer(answer, { runPython: this.settings.runPython, checkMath: this.settings.checkMath }, {
+    return checkAnswer(answer, { runPython: this.settings.runPython, checkMath: this.settings.checkMath, pasted }, {
       run: (blocks) =>
       {
         this.python.onFirstLoad = () => pending.setNote("Downloading Python to run the code (about 10 MB, first time only)…");

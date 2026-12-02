@@ -38,6 +38,8 @@ export interface CodeRun
   /** Why it wasn't run ("skipped"), or which package is missing ("unsupported"). */
   note?: string;
   ms?: number;
+  /** How many Python blocks above it ran first in the same session (so it could use what they defined). */
+  after?: number;
 }
 
 /** A code block found in an answer: its number, language and code. */
@@ -71,7 +73,7 @@ export function errorReport(code: string, lang: string, run: CodeRun): ErrorRepo
 
   parts.push("", timedOut ? "It was stopped after 5 seconds." : `Error:\n${run.error ?? "(no message)"}`);
 
-  return { question, attachment: { name: timedOut ? "My code (timed out)" : "My code and error", text: parts.join("\n") } };
+  return { question, attachment: { name: timedOut ? "My code (timed out)" : "My code and error", text: parts.join("\n"), fromApp: true } };
 }
 
 /** The blocks with your edits in place of the model's code (see `CodeEdits`). */
@@ -429,7 +431,12 @@ export interface CheckOptions
 {
   runPython: boolean;
   checkMath: boolean;
+  /** The question included pasted text: don't run its answer's code automatically (see `hasPastedText`). */
+  pasted?: boolean;
 }
+
+/** Shown instead of running code automatically when the question included pasted text. */
+export const PASTED_NOT_RUN = "your question included pasted text, so code isn't run automatically. Press ▶ Run if you trust it";
 
 /** What the check needs from the app; injected so tests can use fakes. */
 export interface CheckTools
@@ -468,7 +475,14 @@ export async function checkAnswer(answer: string, options: CheckOptions, tools: 
 
   if (!answer || tools.stopped()) return checked;
 
-  if (options.runPython && pythonBlocks(answer).length > 0) await checkPython(checked, tools);
+  // Pasted text can tell the model to write harmful code; let the user decide to run it.
+  if (options.runPython && options.pasted)
+  {
+    const blocks = pythonBlocks(answer);
+
+    if (blocks.length) checked.codeRuns = blocks.map((b) => ({ block: b.block, status: "skipped" as const, output: "", note: PASTED_NOT_RUN }));
+  }
+  else if (options.runPython && pythonBlocks(answer).length > 0) await checkPython(checked, tools);
   if (options.checkMath && !tools.stopped()) await checkMath(checked, tools);
 
   tools.note("");
