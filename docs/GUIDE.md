@@ -167,6 +167,12 @@ The **Model** menu at the top shows which model is loaded. It starts on the chat
 
 ---
 
+## About and contact
+
+**About** (top of every page) says what the app is, who made it, and how to get in touch: LinkedIn, GitHub, email, or **Report a problem** (GitHub Issues) for bugs and suggestions. There's no contact form, so nothing is sent from the page itself.
+
+---
+
 ## For developers: dev mode
 
 Add `?dev=1` to the address. A strip at the top shows the GPU, live model-load timing by phase, and totals; click it for the table of recorded loads (exportable as CSV) and style-check results with ✓/✗ labels. `?dev=0` turns it off. See [the architecture overview](ARCHITECTURE.md) for how the code is organized.

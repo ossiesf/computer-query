@@ -12,6 +12,7 @@ How Computer Query is put together, and what happens when you ask a question. Th
 |---|---|---|
 | Chat | `index.html` → `src/main.ts` → `app.ts` | The assistant; everything below is about this page unless it says otherwise |
 | Compare | `compare.html` → `src/compare/page.ts` | Two speakers on one model: pure logic in `compare/dialogue.ts`, reusing `engine`, `models`, `storage` (read-only, for the chat's model choice) and `ui/richText` |
+| About | `about.html` → `src/about.ts` | Static text about the app and its author, with contact links (LinkedIn, GitHub, email, GitHub Issues); no form, no script beyond the shared styles |
 | Network | `network.html` → `src/network/page.ts` | A 784→32→16→10 digit network trained by `training/digits/train.py` (PyTorch) and run in the browser by `network/mlp.ts`; a unit test checks it matches PyTorch's predictions on 100 test digits. No WebGPU needed |
 
 ## Layers

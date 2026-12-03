@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>About · Computer Query</title>
+  <meta name="description" content="Computer Query: a free AI assistant for learning that runs entirely in your browser. Built by Ossie Finnegan.">
+</head>
+<body class="about-page">
+<div class="page">
+  <header>
+    <h1>ABOUT</h1>
+    <nav class="btns">
+      <a class="navlink" href="./">← Chat</a>
+      <a class="navlink" href="compare.html">Compare</a>
+      <a class="navlink" href="network.html">Network</a>
+    </nav>
+  </header>
+
+  <section>
+    <h2>Computer Query</h2>
+    <p>A free AI assistant for learning that runs entirely in your browser. The model downloads once and then runs on your own computer's graphics chip, so nothing you type is sent anywhere: no accounts, no servers, no tracking.</p>
+    <ul>
+      <li><strong>Chat</strong> with a small open model (Qwen, Llama, SmolLM). Code in answers runs in a sandbox right in the page, and written math is rechecked with a calculator; when either is wrong, the model gets one chance to fix it, and you see what changed.</li>
+      <li><strong>Compare</strong> two copies of the model with different settings, side by side or talking to each other, to see what temperature and instructions actually do.</li>
+      <li><strong>Inside a network</strong>: draw a digit and watch a small neural network read it, weight by weight.</li>
+    </ul>
+    <p>It's a preview: small models make mistakes, so check anything important. Tested on Chrome on macOS.</p>
+    <p class="links">
+      <a href="https://github.com/ossiesf/computer-query#readme" target="_blank" rel="noopener">How it works (README)</a>
+      <a href="https://github.com/ossiesf/computer-query/blob/main/docs/GUIDE.md" target="_blank" rel="noopener">User guide</a>
+      <a href="https://github.com/ossiesf/computer-query" target="_blank" rel="noopener">Source code</a>
+    </p>
+  </section>
+
+  <section>
+    <h2>Who made it</h2>
+    <p>I'm <strong>Ossie Finnegan</strong>, a software engineer in San Francisco. I've spent over ten years in software quality, and the question I keep coming back to is whether a result can actually be trusted. Most recently I've built test automation in Playwright and TypeScript; before that I worked on compliance and API testing at Meta and ran QA delivery at Testlio.</p>
+    <p>On my own time I build things that measure: <strong>bolt-test.dev</strong>, a FastAPI and PostgreSQL service with load testing and monitoring, and <strong>SDHNet</strong>, a CNN replication study where the headline result turned out to be response bias once I tested it properly. Computer Query applies the same habit to language models: don't trust the answer, check it.</p>
+    <p>I start Georgia Tech's MS in Computer Science in Spring 2027. The work I care most about: data quality, evaluation, and AI systems.</p>
+  </section>
+
+  <section>
+    <h2>Contact</h2>
+    <ul class="contact">
+      <li><a href="https://www.linkedin.com/in/theconstantvariable" target="_blank" rel="noopener">LinkedIn</a></li>
+      <li><a href="https://github.com/ossiesf" target="_blank" rel="noopener">GitHub</a></li>
+      <li><a href="mailto:ossie.finnegan.sf@gmail.com?subject=Computer%20Query">ossie.finnegan.sf@gmail.com</a></li>
+      <li><a href="https://github.com/ossiesf/computer-query/issues" target="_blank" rel="noopener">Report a problem or suggest something</a> (GitHub Issues)</li>
+    </ul>
+    <p class="help">This site has no contact form or tracking: these links take you to LinkedIn, GitHub or your own email app.</p>
+  </section>
+</div>
+<script type="module" src="/src/about.ts"></script>
+</body>
+</html>

@@ -84,10 +84,10 @@ export default defineConfig(({ mode }) =>
     plugins: [pyodideFiles()],
     server: { port: 5173 },
     // WebLLM (the in-browser model runtime) is a single ~5.5 MB chunk, loaded lazily. That is expected.
-    // Three pages: the chat, the Network page and the Compare page.
+    // Four pages: the chat, Network, Compare and About.
     build: {
       chunkSizeWarningLimit: 6000,
-      rollupOptions: { input: { main: resolve("index.html"), network: resolve("network.html"), compare: resolve("compare.html") } },
+      rollupOptions: { input: { main: resolve("index.html"), network: resolve("network.html"), compare: resolve("compare.html"), about: resolve("about.html") } },
     },
     test: {
       include: ["tests/unit/**/*.test.ts"],

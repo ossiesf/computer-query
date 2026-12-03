@@ -13,7 +13,7 @@ export default defineConfig({
   timeout: 20_000,
   projects: [
     { name: "dev", use: { baseURL: "http://localhost:5174" } },
-    { name: "built", testMatch: /(checks|browser-support|network|compare)\.spec\.ts/, use: { baseURL: "http://localhost:5175" } },
+    { name: "built", testMatch: /(checks|browser-support|network|compare|about)\.spec\.ts/, use: { baseURL: "http://localhost:5175" } },
   ],
   webServer: [
     {
