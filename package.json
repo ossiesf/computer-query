@@ -3,7 +3,7 @@
   "version": "0.5.0",
   "private": true,
   "license": "MIT",
-  "description": "A free, private, in-browser AI assistant for learning that speaks like a ship's computer.",
+  "description": "A free, private AI assistant for learning that runs entirely in the browser.",
   "type": "module",
   "scripts": {
     "dev": "vite",

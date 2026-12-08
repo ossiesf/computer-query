@@ -67,7 +67,7 @@ Three layers, each with one job:
 
 1. **Before editing Ossie's folder, check for his changes** since the last delivery (files newer than the last write). Never overwrite his edits; merge or ask.
 2. **For anything multi-file, give a short plan in chat first.** Ask before rewriting more than ~50 lines of working code, adding a dependency, or changing a product rule above.
-3. **Definition of done:** `npm run check` green (typecheck + lint + docs + unit + e2e), guide and changelog updated, `npm run build` succeeds, README file map and behavior notes updated, UI changes checked with a screenshot.
+3. **Definition of done:** `npm run check` green (typecheck + lint + docs + unit + e2e), guide and changelog updated, `npm run build` succeeds, file map in `docs/ARCHITECTURE.md` updated (the README stays short: what it does, privacy, how it works), UI changes checked with a screenshot.
 4. **Deliver on a branch, never on `main`** (decision 2026-12-02): `feature/<what-it-does>` or `fix/<what-it-fixes>`, one branch per piece of work, conventional commits on it. Ossie pushes it and opens a pull request; CI runs every check on the PR, and merging to `main` deploys to GitHub Pages.
 5. **Report honestly:** what changed, what was verified and how, what is untested (especially real-model behavior). No overclaiming.
 

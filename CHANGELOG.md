@@ -6,6 +6,11 @@ title: Changelog
 
 What changed, newest first. Dates are when the work was done.
 
+## 2026-12-08
+
+### Changed
+- **README cut to the basics:** what it does, privacy, how it works, and how to run it, with a GIF of the Network page. The script list, file map, answer-pipeline table and style rules moved to `docs/ARCHITECTURE.md`.
+
 ## 2026-12-02
 
 ### Added
