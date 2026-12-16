@@ -8,7 +8,7 @@ A free AI assistant for learning that runs entirely in your browser. The model r
 
 ## What it does
 
-- **Chat** with a small open model (Qwen3, Llama 3.2, SmolLM2), picked to fit your device. **Think** mode shows Qwen3's reasoning as it's written.
+- **Chat** with a small open model (Qwen3.5, Qwen3, Gemma 4, Llama 3.2, SmolLM2), picked to fit your device. **Think** mode shows Qwen's reasoning as it's written.
 - **Checks its own answers:** Python in an answer runs right in the page, and written math is recalculated. If either fails, the model gets one chance to fix it, and the fix is always shown.
 - **Compare:** the same model with two different settings, side by side or talking to each other.
 - **Inside a network:** draw a digit and watch a small neural network, trained in PyTorch, read it layer by layer.

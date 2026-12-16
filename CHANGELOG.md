@@ -6,6 +6,14 @@ title: Changelog
 
 What changed, newest first. Dates are when the work was done.
 
+## 2026-12-16
+
+### Added
+- **New models: Qwen3.5 4B, Qwen3.5 2B and Gemma 4 E2B** in the model menu (and on the Compare page). Qwen3.5 can Think. Gemma 4 can't Think here, and its browser build holds at most 4,096 tokens of chat. All three are new to the browser and *untested on the real model* until the regression pass. Auto's pick is unchanged.
+
+### Changed
+- WebLLM 0.2.79 → 0.2.89, which adds these models.
+
 ## 2026-12-08
 
 ### Changed

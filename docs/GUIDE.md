@@ -14,13 +14,16 @@ Computer Query is a free AI assistant for learning that runs entirely in your br
 
 **What you need:** **Chrome on a Mac** is the tested setup. Other desktop browsers with WebGPU (Edge, Safari 26 or later, Chrome on Windows) may work but aren't tested yet; phones and tablets aren't supported. If your browser can't run it, the page shows a message instead of the app, saying why (no WebGPU, no usable graphics chip, or a browser too old to run the app) and what to use instead. Older Safari versions are named, with the version to update to.
 
-**The first visit** downloads a model (about 0.4–3.4 GB depending on the model; the status line shows progress). After that it loads from your browser's storage in a few seconds, and works without the internet.
+**The first visit** downloads a model (about 0.4–3.9 GB depending on the model; the status line shows progress). After that it loads from your browser's storage in a few seconds, and works without the internet.
 
 **Which model:** "Auto" picks one for your device (shown in the menu at the top). You can choose another from the same menu:
 
 | Model | Download | Notes |
 |---|---|---|
-| Qwen3 4B | ~3.4 GB | Strongest; slower; can Think |
+| Qwen3.5 4B | ~3.9 GB | Newest Qwen (2026); can Think. New in the browser: not fully tested yet |
+| Qwen3 4B | ~3.4 GB | Strong; slower; can Think |
+| Gemma 4 E2B | ~3.4 GB | Google's small model (2026). Can't Think here, and holds a shorter chat (4,096 tokens) |
+| Qwen3.5 2B | ~2.2 GB | Newest Qwen, smaller; can Think. Not fully tested yet |
 | Qwen3 1.7B | ~2.0 GB | Good balance; can Think |
 | Qwen2.5 1.5B | ~1.6 GB | Auto's usual pick on a desktop |
 | Llama 3.2 1B | ~0.9 GB | Smaller, faster |
@@ -48,7 +51,7 @@ Paste something long (1,000+ characters or 15+ lines) and it becomes a **chip** 
 - **Formatting:** answers show headings, lists, tables, bold and italic, and code boxes with a **copy** button. Links open in a new tab. The copy button under an answer copies the whole answer.
 - **Facts under each reply:** a one-line summary (model, speed, and anything worth knowing, like "code fixed"). Click it for the full table: model, Think, prompt and answer tokens, speed, time to the first word, the code and math checks, and what was sent ("Context").
 
-### Think (Qwen3 models)
+### Think (Qwen3 and Qwen3.5 models)
 
 The **Think** button under the input makes the model reason before answering. The reasoning streams into its own area above the answer as it's written, then collapses to "Reasoning (N words)"; click it to read it again. Thinking makes answers better on hard questions and slower on all of them. With Think on, the app uses Qwen's recommended sampling for reasoning (temperature 0.6, top-p 0.95) unless you've changed those sliders yourself. Clicking Think with a model that can't reason switches to Qwen3 1.7B.
 

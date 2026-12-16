@@ -33,7 +33,7 @@ export function effectiveContext(setting: number, family: Pick<ModelFamily, "nam
 {
   if (setting > family.maxContext)
   {
-    return { tokens: family.maxContext, reason: `${family.name} supports up to ${family.maxContext.toLocaleString()} tokens` };
+    return { tokens: family.maxContext, reason: `${family.name} supports up to ${family.maxContext.toLocaleString()} tokens in the browser` };
   }
 
   const smallDevice = !device.webgpu || device.mobile || device.fallback || (device.ramGB !== undefined && device.ramGB <= 4);

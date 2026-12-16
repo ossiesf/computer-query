@@ -4,7 +4,7 @@ title: Regression checklist
 
 # Regression checklist (Chrome on macOS, real model)
 
-A quick manual pass before a release, about **30 minutes**. The automated tests (`npm run check`) use a fake model, so this checklist covers what only the real model and a real GPU can show: models load, answers stream, the tools work on real output, and nothing feels broken.
+A quick manual pass before a release, about **35 minutes**. The automated tests (`npm run check`) use a fake model, so this checklist covers what only the real model and a real GPU can show: models load, answers stream, the tools work on real output, and nothing feels broken.
 
 **Setup**
 - Chrome (latest) on the Mac, at the live site: <https://ossiesf.github.io/computer-query/?dev=1> (`?dev=1` shows load timings).
@@ -13,12 +13,15 @@ A quick manual pass before a release, about **30 minutes**. The automated tests 
 
 Mark each step ✓ or ✗; for ✗, write what happened (a screenshot helps).
 
-## 1. Load (3 min)
+## 1. Load (8 min, more on the first download)
 | # | Do | Expect |
 |---|---|---|
 | 1.1 | Open the page | No "browser not supported" message; Auto picks a model; the dev strip shows load phases; status ends in Ready |
 | 1.2 | Pick **Qwen3 1.7B** in the model menu | It loads (downloads first if needed) and becomes Ready |
 | 1.3 | Reload the page | Loads from cache in a few seconds, no re-download |
+| 1.4 | Pick **Qwen3.5 2B**, ask "What is 17 × 23? One sentence." Then turn **Think** on and ask the train question from 3.1 | Loads and answers (391); with Think on, reasoning streams into its own area. With Think off, no reasoning appears, even after a long pasted question (a known WebLLM issue to watch for) |
+| 1.5 | Pick **Gemma 4 E2B**, ask the same question | Loads and answers; the status mentions a 4,096-token limit if your context setting is higher. Gemma can't Think here: clicking Think switches to Qwen3 1.7B |
+| 1.6 | On **Compare**, pick Gemma 4 E2B, B preset **Pirate**, ask "Why is the sky blue?" | Both answer; B's instructions apply (checks Gemma accepts a system message) |
 
 ## 2. Chat (4 min)
 | # | Do | Expect |

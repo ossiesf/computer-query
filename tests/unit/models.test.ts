@@ -1,6 +1,8 @@
+import { prebuiltAppConfig } from "@mlc-ai/web-llm";
 import { describe, expect, it } from "vitest";
-import { DEFAULT_SETTINGS } from "../../src/config";
-import { recommend, resolveModel } from "../../src/models";
+import { DEFAULT_SETTINGS, MODEL_FAMILIES } from "../../src/config";
+import { effectiveContext } from "../../src/context";
+import { familyByKey, modelId, recommend, resolveModel } from "../../src/models";
 import type { DeviceInfo } from "../../src/types";
 
 const desktop: DeviceInfo = {
@@ -66,5 +68,44 @@ describe("resolveModel", () =>
     const settings = { ...DEFAULT_SETTINGS, model: "llama1" as const, precision: "f32" as const };
 
     expect(resolveModel(settings, desktop).id).toBe("Llama-3.2-1B-Instruct-q4f32_1-MLC");
+  });
+});
+
+describe("model list", () =>
+{
+  it("every model and precision exists in WebLLM's built-in list, with the memory size it reports", () =>
+  {
+    const prebuilt = new Map(prebuiltAppConfig.model_list.map((m) => [m.model_id, m]));
+
+    for (const family of MODEL_FAMILIES)
+    {
+      for (const precision of ["f16", "f32"] as const)
+      {
+        const entry = prebuilt.get(modelId(family, precision));
+
+        expect(entry, `${family.name} ${precision}`).toBeDefined();
+        expect(Math.abs((entry?.vram_required_MB ?? 0) - family.vramMB[precision]), `${family.name} ${precision} VRAM`).toBeLessThan(2);
+      }
+    }
+  });
+
+  it("is ordered largest to smallest, so a failed load steps down to a smaller model", () =>
+  {
+    const sizes = MODEL_FAMILIES.map((f) => f.vramMB.f16);
+
+    expect(sizes).toEqual([...sizes].sort((a, b) => b - a));
+  });
+
+  it("only Qwen3 and Qwen3.5 offer Think", () =>
+  {
+    const thinkers = MODEL_FAMILIES.filter((f) => f.supportsThinking).map((f) => f.key);
+
+    expect(thinkers).toEqual(["qwen35_4b", "qwen3_4b", "qwen35_2b", "qwen3_17b"]);
+  });
+
+  it("Gemma 4's browser build caps the context window at 4,096 tokens", () =>
+  {
+    expect(effectiveContext(16384, familyByKey("gemma4_e2b"), desktop)).toEqual({ tokens: 4096, reason: "Gemma 4 E2B supports up to 4,096 tokens in the browser" });
+    expect(effectiveContext(16384, familyByKey("qwen35_4b"), desktop)).toEqual({ tokens: 16384 });
   });
 });

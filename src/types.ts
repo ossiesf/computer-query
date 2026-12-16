@@ -9,7 +9,7 @@ import type { CodeRun } from "./checks";
 /** Weight format: q4f16 (needs shader-f16, faster) or q4f32. */
 export type Precision = "f16" | "f32";
 /** The model families the app offers. */
-export type FamilyKey = "qwen3_4b" | "qwen3_17b" | "qwen15" | "llama1" | "smol360";
+export type FamilyKey = "qwen35_4b" | "qwen3_4b" | "gemma4_e2b" | "qwen35_2b" | "qwen3_17b" | "qwen15" | "llama1" | "smol360";
 
 /** One model, available in two precisions. */
 export interface ModelFamily
@@ -20,9 +20,9 @@ export interface ModelFamily
   base: string;
   /** GPU memory needed, from WebLLM's prebuilt model list. */
   vramMB: Record<Precision, number>;
-  /** Can reason in a <think> block before answering (Qwen3). */
+  /** Can reason in a <think> block before answering (Qwen3 and Qwen3.5). */
   supportsThinking: boolean;
-  /** Longest context the model was trained for, in tokens (from its model card). */
+  /** Longest context the model can use here, in tokens: its model card's, or the browser build's if smaller. */
   maxContext: number;
 }
 

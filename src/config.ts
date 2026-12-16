@@ -9,9 +9,17 @@ import type { ModelFamily, SamplingSettings, Settings } from "./types";
 export const APP_VERSION = "0.5.0";
 export const STORAGE_KEY = "computer-query.v1";
 
-/** Ordered largest → smallest. Auto mode steps down this list after a failed load. */
+/**
+ * Ordered largest → smallest. Auto mode steps down this list after a failed load.
+ * Gemma 4 E2B's browser build is compiled for a 4,096-token window (its model supports far more),
+ * so its maxContext is the build's, not the model card's. Its thinking mode uses a different
+ * format from Qwen's, so Think is off for it.
+ */
 export const MODEL_FAMILIES: readonly ModelFamily[] = [
+  { key: "qwen35_4b", name: "Qwen3.5 4B", base: "Qwen3.5-4B", vramMB: { f16: 3868, f32: 4681 }, supportsThinking: true, maxContext: 262144 },
   { key: "qwen3_4b", name: "Qwen3 4B", base: "Qwen3-4B", vramMB: { f16: 3432, f32: 4328 }, supportsThinking: true, maxContext: 32768 },
+  { key: "gemma4_e2b", name: "Gemma 4 E2B", base: "gemma-4-E2B-it", vramMB: { f16: 3388, f32: 3863 }, supportsThinking: false, maxContext: 4096 },
+  { key: "qwen35_2b", name: "Qwen3.5 2B", base: "Qwen3.5-2B", vramMB: { f16: 2246, f32: 2592 }, supportsThinking: true, maxContext: 262144 },
   { key: "qwen3_17b", name: "Qwen3 1.7B", base: "Qwen3-1.7B", vramMB: { f16: 2037, f32: 2635 }, supportsThinking: true, maxContext: 32768 },
   { key: "qwen15", name: "Qwen2.5 1.5B", base: "Qwen2.5-1.5B-Instruct", vramMB: { f16: 1630, f32: 1889 }, supportsThinking: false, maxContext: 32768 },
   { key: "llama1", name: "Llama 3.2 1B", base: "Llama-3.2-1B-Instruct", vramMB: { f16: 879, f32: 1129 }, supportsThinking: false, maxContext: 131072 },
