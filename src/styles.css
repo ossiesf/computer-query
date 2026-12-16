@@ -34,7 +34,7 @@ main { display: flex; flex-direction: column; gap: 10px; padding: 16px; height: 
 header { display: flex; gap: 8px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
 h1 { font-size: 18px; margin: 0; letter-spacing: 0.08em; color: var(--accent); }
 h2 { font-size: 13px; letter-spacing: 0.08em; color: var(--accent); margin: 18px 0 8px; text-transform: uppercase; }
-#status { color: var(--muted); font-size: 13px; min-height: 1.5em; }
+#status { color: var(--muted); font-size: 13px; min-height: 1.5em; white-space: pre-line; }
 #modelPicker { max-width: min(340px, 62vw); }
 .msg.user .ask-again { display: block; margin: 8px 0 0 auto; }
 .label-row { margin-top: 6px; font-size: 12px; color: var(--warn); display: flex; align-items: center; gap: 4px; }

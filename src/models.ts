@@ -135,3 +135,32 @@ export function resolveModel(settings: Settings, device: DeviceInfo): ResolvedMo
 
   return { family, precision, id: modelId(family, precision), recommendation };
 }
+
+/**
+ * WebLLM's load progress as two plain lines for the status bar: what's happening now, then what to
+ * expect. WebLLM's own text ("Fetching param cache[54/78]: 1641MB fetched. 72% completed…") is
+ * accurate but full of jargon. Unrecognized messages fall back to a generic "Loading…" line.
+ * @param text - WebLLM's progress message.
+ * @param progress - WebLLM's overall progress, 0–1.
+ */
+export function describeLoadProgress(text: string, progress: number): string
+{
+  const percent = `${Math.round(progress * 100)}%`;
+  const fetched = text.match(/^Fetching param cache.*?(\d+)MB fetched/);
+
+  if (fetched)
+  {
+    const gb = (mb: number): string => (mb / 1024).toFixed(1);
+    const done = Number(fetched[1]);
+    const total = progress > 0.05 ? ` of about ${gb(done / progress)}` : "";
+
+    return `Downloading the model: ${gb(done)}${total} GB (${percent})\n`
+      + "This happens once. Next time it loads from your browser in a few seconds.";
+  }
+
+  if (text.startsWith("Loading model from cache")) return `Loading the model from your browser: ${percent}`;
+
+  if (text.startsWith("Loading GPU shader modules")) return `Getting your GPU ready: ${percent}`;
+
+  return `Loading the model: ${percent}`;
+}

@@ -16,6 +16,7 @@ import { deviceFields, loadLog, LoadTimer } from "./dev/loads";
 import type { DevView } from "./dev/devView";
 import { LocalModel, deleteCachedModel, formatUsage, isModelCached, type LoadProgress } from "./engine";
 import {
+  describeLoadProgress,
   familyByKey,
   familyForModelId,
   modelId,
@@ -274,7 +275,7 @@ export class App
 
       await this.model.load(id, contextWindow, (p: LoadProgress) =>
       {
-        this.setStatus(p.text);
+        this.setStatus(describeLoadProgress(p.text, p.progress));
         this.progressBar.value = p.progress;
         timer?.onProgress(p.text);
       });

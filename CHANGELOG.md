@@ -13,6 +13,7 @@ What changed, newest first. Dates are when the work was done.
 
 ### Changed
 - WebLLM 0.2.79 → 0.2.89, which adds these models.
+- **Plainer loading status:** WebLLM's "Fetching param cache[54/78]: 1641MB fetched…" now reads as two lines: "Downloading the model: 1.6 of about 2.2 GB (72%)" and "This happens once. Next time it loads from your browser in a few seconds." Later load steps get plain wording too.
 
 ## 2026-12-08
 

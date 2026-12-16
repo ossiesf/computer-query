@@ -2,7 +2,7 @@ import { prebuiltAppConfig } from "@mlc-ai/web-llm";
 import { describe, expect, it } from "vitest";
 import { DEFAULT_SETTINGS, MODEL_FAMILIES } from "../../src/config";
 import { effectiveContext } from "../../src/context";
-import { familyByKey, modelId, recommend, resolveModel } from "../../src/models";
+import { describeLoadProgress, familyByKey, modelId, recommend, resolveModel } from "../../src/models";
 import type { DeviceInfo } from "../../src/types";
 
 const desktop: DeviceInfo = {
@@ -107,5 +107,30 @@ describe("model list", () =>
   {
     expect(effectiveContext(16384, familyByKey("gemma4_e2b"), desktop)).toEqual({ tokens: 4096, reason: "Gemma 4 E2B supports up to 4,096 tokens in the browser" });
     expect(effectiveContext(16384, familyByKey("qwen35_4b"), desktop)).toEqual({ tokens: 16384 });
+  });
+});
+
+describe("describeLoadProgress", () =>
+{
+  it("turns WebLLM's download message into two plain lines: progress, then what to expect", () =>
+  {
+    const text = "Fetching param cache[54/78]: 1641MB fetched. 72% completed, 66 secs elapsed. It can take a while when we first visit this page to populate the cache. Later refreshes will become faster.";
+
+    expect(describeLoadProgress(text, 0.72)).toBe(
+      "Downloading the model: 1.6 of about 2.2 GB (72%)\n"
+      + "This happens once. Next time it loads from your browser in a few seconds.",
+    );
+  });
+
+  it("leaves out the total until there's enough progress to estimate it", () =>
+  {
+    expect(describeLoadProgress("Fetching param cache[1/78]: 30MB fetched. 1% completed", 0.01)).toMatch(/^Downloading the model: 0\.0 GB \(1%\)\n/);
+  });
+
+  it("describes the later phases in plain words, and anything unknown generically", () =>
+  {
+    expect(describeLoadProgress("Loading model from cache[14/31]: 557MB loaded. 55% completed, 27 secs elapsed.", 0.55)).toBe("Loading the model from your browser: 55%");
+    expect(describeLoadProgress("Loading GPU shader modules[3/40]: 7% completed", 0.9)).toBe("Getting your GPU ready: 90%");
+    expect(describeLoadProgress("Something new", 0.5)).toBe("Loading the model: 50%");
   });
 });
