@@ -28,7 +28,7 @@ test("Think stays on but explains when the loaded model can't use it", async ({ 
   await pickModel(page, "qwen15");            // the user picks a model that can't reason
   await modelReady(page, "Qwen2.5-1.5B-Instruct");
   await expect(page.locator("#thinkState")).toHaveText("on");
-  await expect(page.locator("#thinkButton")).toHaveAttribute("title", /Load a Qwen3 model to use Think/);
+  await expect(page.locator("#thinkButton")).toHaveAttribute("title", /Load a Qwen model to use Think/);
 });
 
 test("one click turns thinking on; reasoning is shown but kept out of the answer", async ({ page }) =>
@@ -164,4 +164,22 @@ test("with Think on, Qwen's recommended thinking sampling is sent unless you've 
   await send(page, "And again");
   await expect(lastMessage(page)).toContainText("Three.");
   expect(await sent()).toMatchObject({ temperature: 0.5, top_p: 0.9 });
+});
+
+test("Think is disabled until a model has loaded, and while a new one loads", async ({ page }) =>
+{
+  await setup(page, { phaseMs: 400 });
+  await page.goto("/");
+
+  const think = page.locator("#thinkButton");
+
+  await expect(think).toBeDisabled();
+  await expect(think).toHaveAttribute("title", /Available once the model has loaded/);
+  await modelReady(page, "Qwen2.5-1.5B-Instruct");
+  await expect(think).toBeEnabled();
+
+  await pickModel(page, "qwen3_17b");
+  await expect(think).toBeDisabled();
+  await modelReady(page, "Qwen3-1.7B");
+  await expect(think).toBeEnabled();
 });

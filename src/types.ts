@@ -24,6 +24,16 @@ export interface ModelFamily
   supportsThinking: boolean;
   /** Longest context the model can use here, in tokens: its model card's, or the browser build's if smaller. */
   maxContext: number;
+  /** Its maker's recommended sampling with thinking on, if different from Qwen3's (`THINKING_SAMPLING`). */
+  thinkingSampling?: ThinkingSampling;
+}
+
+/** Sampling recommended for thinking: temperature and top-p, plus a presence penalty if the model needs one. */
+export interface ThinkingSampling
+{
+  temperature: number;
+  top_p: number;
+  presence_penalty?: number;
 }
 
 /** The sampling settings (temperature, top-p, max tokens, penalties, history turns, seed). */

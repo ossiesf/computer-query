@@ -195,6 +195,7 @@ export class App
     });
 
     this.syncing = tracked;
+    this.updateThinkButton();
 
     return tracked;
   }
@@ -507,7 +508,7 @@ export class App
   {
     const pending = this.chat.pending(() => this.model.interrupt());
     const thinking = this.thinkingForRequest();
-    const params = samplingParams(this.settings, Boolean(thinking));
+    const params = samplingParams(this.settings, Boolean(thinking), this.currentFamily());
 
     // Reasoning shares the token limit with the answer, so give it its own budget.
     if (thinking) params.max_tokens += THINKING_TOKEN_BUDGET;
@@ -763,7 +764,7 @@ export class App
   {
     const family = this.currentFamily();
 
-    this.thinkToggle.update(this.settings.thinking, family.supportsThinking, family.name);
+    this.thinkToggle.update(this.settings.thinking, family.supportsThinking, family.name, this.model.loadedId !== null && !this.syncing);
   }
 
   // ---------- Commands ----------

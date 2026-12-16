@@ -6,10 +6,10 @@
  *
  * @module
  */
-import { SAMPLING_DEFAULTS, THINKING_SAMPLING } from "../config";
-import type { SamplingParams } from "../conversation";
+import { SAMPLING_DEFAULTS } from "../config";
+import { thinkingAdjusted, type SamplingParams } from "../conversation";
 import { isFamilyKey } from "../models";
-import type { ChatMessage, FamilyKey } from "../types";
+import type { ChatMessage, FamilyKey, ModelFamily } from "../types";
 
 /** The two speakers. A always uses the defaults; B uses the settings on the page. */
 export type Speaker = "A" | "B";
@@ -80,18 +80,13 @@ export const PRESETS: readonly { name: string; prompt: string }[] = [
 /** Names shown in bicker mode, so the two sound like characters. */
 export const BICKER_NAMES: Record<Speaker, string> = { A: "Ada", B: "Bix" };
 
-/** The sampling sent for one speaker; with Think on and defaults untouched, Qwen's thinking values (see conversation.ts). */
-export function paramsFor(settings: SpeakerSettings): SamplingParams
+/** The sampling sent for one speaker: the chat's rules (`thinkingAdjusted`), with no seed. */
+export function paramsFor(settings: SpeakerSettings, family?: ModelFamily): SamplingParams
 {
-  const atDefaults = settings.temperature === SAMPLING_DEFAULTS.temperature && settings.top_p === SAMPLING_DEFAULTS.top_p;
-  const { temperature, top_p } = settings.thinking && atDefaults ? THINKING_SAMPLING : settings;
-
   return {
-    temperature,
-    top_p,
+    ...thinkingAdjusted(settings, settings.thinking, family),
     max_tokens: settings.max_tokens,
     frequency_penalty: settings.frequency_penalty,
-    presence_penalty: settings.presence_penalty,
   };
 }
 

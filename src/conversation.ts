@@ -6,7 +6,7 @@
 import { messageForModel } from "./attachments";
 import { ANSWER_REMINDER, SAMPLING_DEFAULTS, SHIP_COMPUTER_PROMPT, THINKING_SAMPLING } from "./config";
 import type { PreviousTurn } from "./respond";
-import type { ChatEntry, ChatMessage, Settings } from "./types";
+import type { ChatEntry, ChatMessage, ModelFamily, Settings } from "./types";
 
 /** The system prompt, with stored notes appended when enabled. */
 export function buildSystemPrompt(settings: Settings, notes: readonly string[]): string
@@ -85,21 +85,36 @@ export interface SamplingParams
   seed?: number;
 }
 
+/** The sliders that thinking may adjust. */
+type ThinkingAdjustable = Pick<SamplingParams, "temperature" | "top_p" | "presence_penalty">;
+
 /**
- * Sampling settings for a request; the seed is only sent when it's a whole number. With `thinking`
- * on and Temperature and Top-p still at their defaults, Qwen's recommended thinking values are used
- * (`THINKING_SAMPLING`); values you set yourself are always respected.
+ * Temperature, top-p and presence penalty for a request. With `thinking` on and Temperature and
+ * Top-p still at their defaults, the model's recommended thinking values are used
+ * (`family.thinkingSampling`, else Qwen3's `THINKING_SAMPLING`), including its presence penalty if
+ * that slider is untouched too. Values you set yourself are always respected. Shared with the
+ * Compare page.
  */
-export function samplingParams(settings: Settings, thinking = false): SamplingParams
+export function thinkingAdjusted(sliders: ThinkingAdjustable, thinking: boolean, family?: ModelFamily): ThinkingAdjustable
 {
-  const atDefaults = settings.temperature === SAMPLING_DEFAULTS.temperature && settings.top_p === SAMPLING_DEFAULTS.top_p;
-  const { temperature, top_p } = thinking && atDefaults ? THINKING_SAMPLING : settings;
+  const atDefaults = sliders.temperature === SAMPLING_DEFAULTS.temperature && sliders.top_p === SAMPLING_DEFAULTS.top_p;
+  const recommended = thinking && atDefaults ? family?.thinkingSampling ?? THINKING_SAMPLING : null;
+  const penaltyUnset = sliders.presence_penalty === SAMPLING_DEFAULTS.presence_penalty;
+
+  return {
+    temperature: recommended?.temperature ?? sliders.temperature,
+    top_p: recommended?.top_p ?? sliders.top_p,
+    presence_penalty: penaltyUnset && recommended?.presence_penalty !== undefined ? recommended.presence_penalty : sliders.presence_penalty,
+  };
+}
+
+/** Sampling settings for a request (see `thinkingAdjusted`); the seed is only sent when it's a whole number. */
+export function samplingParams(settings: Settings, thinking = false, family?: ModelFamily): SamplingParams
+{
   const params: SamplingParams = {
-    temperature,
-    top_p,
+    ...thinkingAdjusted(settings, thinking, family),
     max_tokens: settings.max_tokens,
     frequency_penalty: settings.frequency_penalty,
-    presence_penalty: settings.presence_penalty,
   };
   const seed = Number.parseInt(settings.seed, 10);
 

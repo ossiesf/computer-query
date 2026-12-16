@@ -241,7 +241,7 @@ class ComparePage
   private generate(settings: SpeakerSettings, messages: ReturnType<typeof questionMessages>, onText: (text: string) => void): Promise<Generation>
   {
     return this.model.generate(messages, {
-      params: paramsFor(settings),
+      params: paramsFor(settings, this.family ?? undefined),
       withLogprobs: false,
       thinking: this.family?.supportsThinking ? settings.thinking : undefined,
       onText: ({ answer }) => onText(answer),
@@ -265,7 +265,7 @@ class ComparePage
   /** "42 tokens · 25 tokens/s · temperature 0.3". */
   private facts(result: Generation, settings: SpeakerSettings): string
   {
-    const params = paramsFor(settings);
+    const params = paramsFor(settings, this.family ?? undefined);
     const speed = result.usage?.tokensPerSecond;
 
     return [

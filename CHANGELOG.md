@@ -13,6 +13,8 @@ What changed, newest first. Dates are when the work was done.
 
 ### Changed
 - WebLLM 0.2.79 → 0.2.89, which adds these models.
+- **Think waits for the model:** the Think button is disabled until a model has loaded, and while another one loads.
+- **Qwen3.5 thinks with its own recommended sampling** (temperature 1.0, top-p 0.95, presence penalty 1.5, from its model card), meant to curb reasoning that loops; Qwen3 keeps 0.6 / 0.95. Also on the Compare page. *Untested on the real model.*
 - **Plainer loading status:** WebLLM's "Fetching param cache[54/78]: 1641MB fetched…" now reads as two lines: "Downloading the model: 1.6 of about 2.2 GB (72%)" and "This happens once. Next time it loads from your browser in a few seconds." Later load steps get plain wording too.
 
 ## 2026-12-08

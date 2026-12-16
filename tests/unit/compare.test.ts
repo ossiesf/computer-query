@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   cleanCompareSettings, COMPARE_DEFAULTS, nextSpeaker, paramsFor, questionMessages, SPEAKER_DEFAULTS, turnMessages, type Turn,
 } from "../../src/compare/dialogue";
+import { familyByKey } from "../../src/models";
 
 describe("speakers' requests", () =>
 {
@@ -14,6 +15,7 @@ describe("speakers' requests", () =>
   it("uses Qwen's thinking sampling with Think on, unless temperature or top-p were changed", () =>
   {
     expect(paramsFor({ ...SPEAKER_DEFAULTS, thinking: true })).toMatchObject({ temperature: 0.6, top_p: 0.95 });
+    expect(paramsFor({ ...SPEAKER_DEFAULTS, thinking: true }, familyByKey("qwen35_4b"))).toMatchObject({ temperature: 1.0, top_p: 0.95, presence_penalty: 1.5 });
     expect(paramsFor({ ...SPEAKER_DEFAULTS, thinking: true, temperature: 1.2 })).toMatchObject({ temperature: 1.2, top_p: 0.9 });
   });
 

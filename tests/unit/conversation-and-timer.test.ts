@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { ANSWER_REMINDER, DEFAULT_SETTINGS, PREVIOUS_DEFAULT_PROMPTS, SHIP_COMPUTER_PROMPT } from "../../src/config";
 import { buildMessages, lastAnsweredTurn, samplingParams } from "../../src/conversation";
 import { LoadTimer } from "../../src/dev/loads";
+import { familyByKey } from "../../src/models";
 import { migrateSettings } from "../../src/storage";
 import type { ChatEntry } from "../../src/types";
 
@@ -92,6 +93,17 @@ describe("samplingParams", () =>
     // Your own values always win.
     expect(samplingParams({ ...DEFAULT_SETTINGS, temperature: 0.5 }, true)).toMatchObject({ temperature: 0.5, top_p: 0.9 });
     expect(samplingParams({ ...DEFAULT_SETTINGS, top_p: 0.7 }, true)).toMatchObject({ temperature: 0.3, top_p: 0.7 });
+  });
+
+  it("uses Qwen3.5's own thinking settings, including the presence penalty that curbs looping", () =>
+  {
+    const qwen35 = familyByKey("qwen35_2b");
+
+    expect(samplingParams(DEFAULT_SETTINGS, true, qwen35)).toMatchObject({ temperature: 1.0, top_p: 0.95, presence_penalty: 1.5 });
+    expect(samplingParams(DEFAULT_SETTINGS, false, qwen35)).toMatchObject({ temperature: 0.3, top_p: 0.9, presence_penalty: 0 });
+    expect(samplingParams(DEFAULT_SETTINGS, true, familyByKey("qwen3_17b"))).toMatchObject({ temperature: 0.6, top_p: 0.95, presence_penalty: 0 });
+    // A presence penalty you set yourself wins.
+    expect(samplingParams({ ...DEFAULT_SETTINGS, presence_penalty: 0.4 }, true, qwen35)).toMatchObject({ temperature: 1.0, presence_penalty: 0.4 });
   });
 });
 

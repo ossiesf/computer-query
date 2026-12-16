@@ -4,7 +4,21 @@
  *
  * @module
  */
-import type { ModelFamily, SamplingSettings, Settings } from "./types";
+import type { ModelFamily, SamplingSettings, Settings, ThinkingSampling } from "./types";
+
+/**
+ * Qwen3's recommended sampling with thinking on (its model card: temperature 0.6, top-p 0.95, never
+ * 0, which causes endless repetition). Used instead of the defaults when Think is on, unless you've
+ * changed Temperature or Top-p yourself. Families with their own values set `thinkingSampling`.
+ */
+export const THINKING_SAMPLING: ThinkingSampling = { temperature: 0.6, top_p: 0.95 };
+
+/**
+ * Qwen3.5's recommended thinking sampling for text (its model card): temperature 1.0, top-p 0.95 and
+ * presence penalty 1.5. The penalty is what curbs looping; the card warns the 2B loops more than the
+ * other sizes.
+ */
+export const QWEN35_THINKING_SAMPLING: ThinkingSampling = { temperature: 1.0, top_p: 0.95, presence_penalty: 1.5 };
 
 export const APP_VERSION = "0.5.0";
 export const STORAGE_KEY = "computer-query.v1";
@@ -16,10 +30,10 @@ export const STORAGE_KEY = "computer-query.v1";
  * format from Qwen's, so Think is off for it.
  */
 export const MODEL_FAMILIES: readonly ModelFamily[] = [
-  { key: "qwen35_4b", name: "Qwen3.5 4B", base: "Qwen3.5-4B", vramMB: { f16: 3868, f32: 4681 }, supportsThinking: true, maxContext: 262144 },
+  { key: "qwen35_4b", name: "Qwen3.5 4B", base: "Qwen3.5-4B", vramMB: { f16: 3868, f32: 4681 }, supportsThinking: true, maxContext: 262144, thinkingSampling: QWEN35_THINKING_SAMPLING },
   { key: "qwen3_4b", name: "Qwen3 4B", base: "Qwen3-4B", vramMB: { f16: 3432, f32: 4328 }, supportsThinking: true, maxContext: 32768 },
   { key: "gemma4_e2b", name: "Gemma 4 E2B", base: "gemma-4-E2B-it", vramMB: { f16: 3388, f32: 3863 }, supportsThinking: false, maxContext: 4096 },
-  { key: "qwen35_2b", name: "Qwen3.5 2B", base: "Qwen3.5-2B", vramMB: { f16: 2246, f32: 2592 }, supportsThinking: true, maxContext: 262144 },
+  { key: "qwen35_2b", name: "Qwen3.5 2B", base: "Qwen3.5-2B", vramMB: { f16: 2246, f32: 2592 }, supportsThinking: true, maxContext: 262144, thinkingSampling: QWEN35_THINKING_SAMPLING },
   { key: "qwen3_17b", name: "Qwen3 1.7B", base: "Qwen3-1.7B", vramMB: { f16: 2037, f32: 2635 }, supportsThinking: true, maxContext: 32768 },
   { key: "qwen15", name: "Qwen2.5 1.5B", base: "Qwen2.5-1.5B-Instruct", vramMB: { f16: 1630, f32: 1889 }, supportsThinking: false, maxContext: 32768 },
   { key: "llama1", name: "Llama 3.2 1B", base: "Llama-3.2-1B-Instruct", vramMB: { f16: 879, f32: 1129 }, supportsThinking: false, maxContext: 131072 },
@@ -142,13 +156,6 @@ Assistant: 15% of 80 = 12.
 User: Do you think I'm smart?
 Assistant: This system does not form opinions about users. Queries on any subject may be entered.`,
 ];
-
-/**
- * Qwen3's recommended sampling with thinking on (its model card: temperature 0.6, top-p 0.95, never
- * 0, which causes endless repetition). Used instead of the defaults when Think is on, unless you've
- * changed Temperature or Top-p yourself.
- */
-export const THINKING_SAMPLING = { temperature: 0.6, top_p: 0.95 } as const;
 
 export const SAMPLING_DEFAULTS: SamplingSettings = {
   temperature: 0.3,
