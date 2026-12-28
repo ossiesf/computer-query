@@ -106,7 +106,7 @@ test("the notice is centered under the input box", async ({ page }) =>
   // Two lines: the warning, then the privacy note.
   const lines = page.locator(".notice span");
 
-  await expect(lines).toHaveText(["Models make mistakes, so verify important facts.", "All your data stays on your device."]);
+  await expect(lines).toHaveText(["Models make mistakes, so verify important facts.", "Your chats stay on your device."]);
 
   const [first, second] = await Promise.all([lines.nth(0).boundingBox(), lines.nth(1).boundingBox()]);
 

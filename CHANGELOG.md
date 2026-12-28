@@ -6,6 +6,12 @@ title: Changelog
 
 What changed, newest first. Dates are when the work was done.
 
+## 2026-12-28
+
+### Changed
+- **New address: [ossie.dev/computer-query](https://ossie.dev/computer-query/).** Links in the README, guide, About page and regression checklist point there; the old github.io address redirects.
+- **Privacy wording made exact:** chats never leave your device, and the host (Cloudflare) counts page visits anonymously with cookie-free Web Analytics. The footer now reads "Your chats stay on your device."
+
 ## 2026-12-16
 
 ### Added

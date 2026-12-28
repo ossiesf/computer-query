@@ -2,7 +2,7 @@
 
 A free AI assistant for learning that runs entirely in your browser. The model runs on your own GPU, so there's no server, no account, and nothing you type leaves your device.
 
-**[Try it live](https://ossiesf.github.io/computer-query/)**: desktop Chrome on macOS (tested). Other desktop browsers with WebGPU may work; mobile isn't supported.
+**[Try it live](https://ossie.dev/computer-query/)**: desktop Chrome on macOS (tested). Other desktop browsers with WebGPU may work; mobile isn't supported.
 
 ![Drawing a digit on the Network page: the signal flows through two layers of neurons to a prediction](docs/media/network.gif)
 
@@ -16,7 +16,8 @@ A free AI assistant for learning that runs entirely in your browser. The model r
 
 ## Privacy
 
-- **Nothing leaves your device.** The model downloads once (from Hugging Face, via [WebLLM](https://github.com/mlc-ai/web-llm)) and is cached by the browser. After that, no request carries your data: no backend, no analytics, no logging.
+- **Your chats never leave your device.** The model downloads once (from Hugging Face, via [WebLLM](https://github.com/mlc-ai/web-llm)) and is cached by the browser. After that, nothing you type is sent anywhere: no backend, no accounts, no logging.
+- **We count visits, not people.** The site's host (Cloudflare) counts page visits with its cookie-free Web Analytics. No tracking cookies, no IP addresses stored, and the app's own code sends nothing.
 - **Your data stays in your browser** (local storage), and **Clear chat** or `/reset` deletes it.
 - **Code written by the model is locked down.** It runs in a sandboxed frame whose security policy blocks all network access and keeps it away from the page and your saved chat. The browser enforces this, and a test that tries to break out runs on every push.
 
@@ -49,6 +50,6 @@ npm run check           # every check: types, lint, docs, unit and browser tests
 
 - [User guide](docs/GUIDE.md): every feature and setting
 - [Architecture](docs/ARCHITECTURE.md): how the code is organized, scripts, file map
-- [API docs](https://ossiesf.github.io/computer-query/docs/) · [Changelog](CHANGELOG.md)
+- [API docs](https://ossie.dev/computer-query/docs/) · [Changelog](CHANGELOG.md)
 
-Made by Ossie Finnegan ([about and contact](https://ossiesf.github.io/computer-query/about.html)). MIT license.
+Made by Ossie Finnegan ([about and contact](https://ossie.dev/computer-query/about.html)). MIT license.

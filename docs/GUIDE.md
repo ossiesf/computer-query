@@ -6,7 +6,7 @@ title: User guide
 
 Computer Query is a free AI assistant for learning that runs entirely in your browser. The AI model downloads once and then runs on your own computer's graphics chip (GPU). Nothing you type is sent anywhere.
 
-**Live preview:** <https://ossiesf.github.io/computer-query/>
+**Live preview:** <https://ossie.dev/computer-query/>
 
 ---
 
@@ -125,7 +125,7 @@ Everything stays in your browser on this computer:
 - **Downloaded models and Python:** the browser's cache storage.
 - **Dev-mode records** (only with `?dev=1`): the browser's IndexedDB.
 
-Nothing is sent to a server; there are no accounts and no analytics. Code run from answers runs in a sandbox with no network access and no access to your saved data.
+Nothing you type is sent to a server, and there are no accounts. The site's host (Cloudflare) counts page visits anonymously: no cookies, no IP addresses stored, and the app's own code sends nothing. Code run from answers runs in a sandbox with no network access and no access to your saved data.
 
 **Removing it:** **Clear chat** (top right, asks once) deletes the chat, sent-message history and summary. **Settings → Reset** also clears settings and notes. `/reset` deletes everything, including downloaded models. Clearing your browser's site data for this page does the same.
 

@@ -7,7 +7,7 @@ title: Regression checklist
 A quick manual pass before a release, about **35 minutes**. The automated tests (`npm run check`) use a fake model, so this checklist covers what only the real model and a real GPU can show: models load, answers stream, the tools work on real output, and nothing feels broken.
 
 **Setup**
-- Chrome (latest) on the Mac, at the live site: <https://ossiesf.github.io/computer-query/?dev=1> (`?dev=1` shows load timings).
+- Chrome (latest) on the Mac, at the live site: <https://ossie.dev/computer-query/?dev=1> (`?dev=1` shows load timings).
 - Start clean: **Settings → Restore defaults**, then **Clear chat**. Models already downloaded are fine.
 - Note the date and the latest commit on `main` (its short hash on GitHub) in the results table at the end.
 

@@ -4,18 +4,20 @@
 
 ## What this is
 
-A free AI assistant for learning that runs entirely in the browser (WebLLM + WebGPU). It was built with an optional impersonal "ship's computer" style (off in v1, see below). No servers, no accounts, no data collection. Portfolio piece for the evals/quality-infrastructure pitch: the interesting parts are the style-enforcement pipeline and how it is measured.
+A free AI assistant for learning that runs entirely in the browser (WebLLM + WebGPU). It was built with an optional impersonal "ship's computer" style (off in v1, see below). No servers, no accounts, and the app collects no data (the host counts visits anonymously; see product rules). Portfolio piece for the evals/quality-infrastructure pitch: the interesting parts are the style-enforcement pipeline and how it is measured.
 
 **Decision (Ossie, 2026-11-22): v1 ships without the ship's-computer voice.** No system prompt; the canned reply and style check are off by default. The code and `SHIP_COMPUTER_PROMPT` stay for later, and e2e tests seed the ship settings so the pipeline stays covered. Don't turn them back on without asking.
 
 ## Product rules (never break these)
 
-- **Nothing leaves the device** after the model download. No analytics, no remote logging, no network calls from app code. Dev-mode data stays in IndexedDB; export is manual.
+- **Chats never leave the device.** After the model download, app code makes no network calls: no analytics, no remote logging, nothing about what people type or do. Dev-mode data stays in IndexedDB; export is manual.
+- **Visit counting lives at the host, not in the app** (decided 2026-12-27). The site is `ossie.dev/computer-query/` behind Cloudflare, which adds its cookie-free Web Analytics beacon to pages. Don't add any other analytics, tracking or event reporting to app code without a decision recorded here, and keep the privacy wording in README, About and GUIDE true.
 - **Code from answers runs only in the sandbox** (`src/python/sandbox.ts`: an iframe without `allow-same-origin` and a CSP limited to the app's `pyodide/` folder). Never add `allow-same-origin`, widen the policy, or run model-written code anywhere else; the escape-attempt e2e test must keep passing.
 - **Student privacy first.** Never add anything that stores or sends data about a user without an explicit, documented decision. Shared school devices are a real case (see "classroom mode" in the plan).
 - **Model output is never HTML.** Render with `textContent` / DOM nodes only (`src/markdown.ts` → `src/ui/richText.ts`). A test checks this; keep it passing.
 - **Failing gracefully beats failing loudly.** The style check, a rewrite, or a load can fail; the user must still get their answer or a clear next step ("Ask again", a smaller model).
 - **UI text is plain and neutral** (buttons, tags, status), not ship's-computer cosplay. (The impersonal reply voice is optional after the 2026-11-22 decision above; it's no longer a product rule.)
+- **Plain words for school-age learners** (standing rule, 2026-12-27): every label, button, status and message is written so a student new to AI understands it. Everyday words over jargon ("Ask anything…", not "Enter query"); explain a technical term in one short sentence where it first appears; no ALL CAPS or terminal-style labels.
 
 ## Architecture rules
 
