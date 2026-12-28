@@ -8,7 +8,11 @@ What changed, newest first. Dates are when the work was done.
 
 ## 2026-12-28
 
+### Added
+- **Feedback link at the top of every page** (chat, Compare, Network, About). It opens a short GitHub form in a new tab: what you were doing, what you think, and which browser. It's a plain link: the app itself still has no form and sends nothing. No GitHub account? The email address is on the About page.
+
 ### Changed
+- The chat's page links now sit beside the title, as on the other pages, so the model menu and buttons still fit on one row.
 - **New address: [ossie.dev/computer-query](https://ossie.dev/computer-query/).** Links in the README, guide, About page and regression checklist point there; the old github.io address redirects.
 - **Privacy wording made exact:** chats never leave your device, and the host (Cloudflare) counts page visits anonymously with cookie-free Web Analytics. The footer now reads "Your chats stay on your device."
 

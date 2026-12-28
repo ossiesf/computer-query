@@ -170,7 +170,9 @@ The **Model** menu at the top shows which model is loaded. It starts on the chat
 
 ---
 
-## About and contact
+## Feedback, About and contact
+
+**Feedback** (top of every page) opens a short form on GitHub in a new tab, where you can say what works, what broke, or what's confusing. It needs a free GitHub account, and anyone can read what's posted there, so leave out private details. No account? Use the email address on the About page.
 
 **About** (top of every page) says what the app is, who made it, and how to get in touch: LinkedIn, GitHub, email, or **Report a problem** (GitHub Issues) for bugs and suggestions. There's no contact form, so nothing is sent from the page itself.
 

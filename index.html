@@ -89,10 +89,13 @@
 <main>
   <header>
     <h1>COMPUTER QUERY<span class="dev-badge" id="devBadge" hidden>DEV</span></h1>
-    <div class="btns">
+    <nav class="btns">
       <a class="navlink" href="network.html" title="Watch a small neural network read your handwriting, layer by layer">Network</a>
       <a class="navlink" href="compare.html" title="Two copies of the model side by side, or talking to each other, with different settings">Compare</a>
       <a class="navlink" href="about.html" title="About this app and who made it, and how to get in touch">About</a>
+      <a class="navlink" href="https://github.com/ossiesf/computer-query/issues/new?template=feedback.yml" target="_blank" rel="noopener" title="Say what works and what doesn't. Opens GitHub in a new tab (needs a free account). No account? There's an email address on the About page.">Feedback</a>
+    </nav>
+    <div class="btns">
       <select id="modelPicker" aria-label="Model" title="GB = GPU memory needed. ✓ = already downloaded to this device."></select>
       <button id="clearChatButton" type="button" title="Delete this chat and your sent-message history (↑) from this device. Settings, notes and models are kept.">Clear chat</button>
       <button id="settingsButton" aria-haspopup="dialog" aria-expanded="false" aria-controls="settings">Settings</button>

@@ -1,0 +1,37 @@
+name: Feedback
+description: Say what works, what doesn't, or what's confusing.
+title: "Feedback: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for trying Computer Query. Short answers are fine.
+
+        **Anyone can read what you post here**, so leave out private things: your full name, your school, your phone number, or chats you want to keep to yourself.
+  - type: textarea
+    id: feedback
+    attributes:
+      label: What do you want to say?
+      description: Something you liked, something that broke, something confusing, or an idea.
+    validations:
+      required: true
+  - type: textarea
+    id: doing
+    attributes:
+      label: What were you trying to do?
+      placeholder: "Example: I asked both models the same question on the Compare page."
+  - type: dropdown
+    id: page
+    attributes:
+      label: Which page?
+      options:
+        - Chat
+        - Compare
+        - Network
+        - About
+        - More than one, or not sure
+  - type: input
+    id: device
+    attributes:
+      label: What browser and computer are you using?
+      placeholder: "Example: Chrome on a MacBook Air"

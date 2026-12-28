@@ -114,6 +114,7 @@ First time running e2e tests: `npx playwright install chromium`.
 
 ```
 index.html, network.html, compare.html, about.html   The four pages (chat, Network, Compare, About; about.html is static, src/about.ts only loads the styles)
+.github/ISSUE_TEMPLATE/feedback.yml   The GitHub form behind the Feedback link in every page's header
 training/digits/train.py   Trains the Network page's digit model in PyTorch (pip install -r training/requirements.txt)
 public/network/digits.json The trained weights, 100 test digits, and PyTorch's predictions for them
 
